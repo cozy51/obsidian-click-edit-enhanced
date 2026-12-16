@@ -833,7 +833,10 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
   deleteLines(editor) {
     var _a;
     const commands = this.app.commands;
-    if ((_a = commands == null ? void 0 : commands.executeCommandById) == null ? void 0 : _a.call(commands, "editor:delete-paragraph")) return;
+    if ((_a = commands == null ? void 0 : commands.executeCommandById) == null ? void 0 : _a.call(commands, "editor:delete-paragraph")) {
+      this.moveCursorToLineEnd(editor);
+      return;
+    }
     const sels = editor.listSelections();
     const ranges = sels.map((sel) => {
       const a = Math.min(sel.anchor.line, sel.head.line);
@@ -854,6 +857,21 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
         editor.replaceRange("", { line: 0, ch: 0 }, { line: to, ch: editor.getLine(to).length });
       }
     }
+    this.moveCursorToLineEnd(editor);
+  }
+  /**
+   * 削除後、カーソルがある行の行末へカーソルを移動する。
+   * その行が空行の場合は、すぐ上の内容がある行の行末へ移動する。
+   */
+  moveCursorToLineEnd(editor) {
+    let line = Math.min(editor.getCursor().line, editor.lastLine());
+    const isBlank = (l) => editor.getLine(l).trim() === "";
+    if (isBlank(line)) {
+      let prev = line - 1;
+      while (prev >= 0 && isBlank(prev)) prev--;
+      if (prev >= 0) line = prev;
+    }
+    editor.setCursor({ line, ch: editor.getLine(line).length });
     editor.focus();
   }
 };

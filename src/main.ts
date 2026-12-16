@@ -520,7 +520,10 @@ export default class ClickEditPlugin extends Plugin {
 		const commands = (this.app as unknown as {
 			commands?: { executeCommandById?: (id: string) => boolean };
 		}).commands;
-		if (commands?.executeCommandById?.("editor:delete-paragraph")) return;
+		if (commands?.executeCommandById?.("editor:delete-paragraph")) {
+			this.moveCursorToLineEnd(editor);
+			return;
+		}
 
 		const sels = editor.listSelections();
 		const ranges = sels
@@ -544,6 +547,22 @@ export default class ClickEditPlugin extends Plugin {
 				editor.replaceRange("", { line: 0, ch: 0 }, { line: to, ch: editor.getLine(to).length });
 			}
 		}
+		this.moveCursorToLineEnd(editor);
+	}
+
+	/**
+	 * 削除後、カーソルがある行の行末へカーソルを移動する。
+	 * その行が空行の場合は、すぐ上の内容がある行の行末へ移動する。
+	 */
+	private moveCursorToLineEnd(editor: Editor): void {
+		let line = Math.min(editor.getCursor().line, editor.lastLine());
+		const isBlank = (l: number) => editor.getLine(l).trim() === "";
+		if (isBlank(line)) {
+			let prev = line - 1;
+			while (prev >= 0 && isBlank(prev)) prev--;
+			if (prev >= 0) line = prev;
+		}
+		editor.setCursor({ line, ch: editor.getLine(line).length });
 		editor.focus();
 	}
 }
