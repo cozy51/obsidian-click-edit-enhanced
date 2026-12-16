@@ -192,12 +192,17 @@ function allIndexes(hay: string, needle: string): number[] {
  * ソースの表示文字列（空白除去済み）内の位置に対応付ける。
  * 見つからない場合は -1。
  */
-export function mapCaret(rendered: string, caret: number, source: string): number {
+export function mapCaret(rendered: string, caret: number, source: string, expectedPos?: number): number {
 	if (!rendered.length || !source.length) return -1;
 	caret = Math.max(0, Math.min(caret, rendered.length));
 	if (rendered === source) return caret;
 
-	const expected = rendered.length > 0 ? (caret * source.length) / rendered.length : 0;
+	const expected =
+		expectedPos !== undefined
+			? expectedPos
+			: rendered.length > 0
+			? (caret * source.length) / rendered.length
+			: 0;
 	const nearest = (cands: number[]): number =>
 		cands.reduce((best, c) => (Math.abs(c - expected) < Math.abs(best - expected) ? c : best), cands[0]);
 
@@ -255,4 +260,92 @@ export function locateInSection(
 	// idx はクリックした文字そのもの。その文字が属する行を採用する
 	const hit = chars[idx];
 	return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
+}
+
+/** 照合範囲としてセクションの前後に広げる行数 */
+const SEARCH_PADDING = 3;
+
+/**
+ * ノート全体の行とセクションの行範囲から、クリック位置を求める。
+ *
+ * Obsidian が持つセクションの行範囲は、空行を含んだり 1 行ずれたりすることがあるため、
+ * 前後に少し広げた範囲で照合し、セクションの先頭に近い一致を優先する。
+ *
+ * @param allLines       ノート全体の行
+ * @param lineStart      セクションの開始行（0 始まり）
+ * @param lineEnd        セクションの終了行（0 始まり、含む）
+ * @param renderedBefore セクション先頭から「クリックした文字の直前」までの描画テキスト
+ * @param renderedAll    セクション全体の描画テキスト
+ * @param afterChar      クリックした文字の右半分をクリックした場合 true
+ */
+export function locateNear(
+	allLines: string[],
+	lineStart: number,
+	lineEnd: number,
+	renderedBefore: string,
+	renderedAll: string,
+	afterChar = false
+): SourcePos | null {
+	if (!allLines.length) return null;
+	const last = allLines.length - 1;
+	lineStart = Math.max(0, Math.min(lineStart, last));
+	lineEnd = Math.max(lineStart, Math.min(lineEnd, last));
+	const from = Math.max(0, lineStart - SEARCH_PADDING);
+	const to = Math.min(last, lineEnd + SEARCH_PADDING);
+
+	const chars = buildPlainChars(allLines.slice(from, to + 1), from);
+	if (!chars.length) return null;
+	const source = chars.map((c) => c.c).join("");
+	const rendered = normalize(renderedAll);
+	const caret = normalize(renderedBefore).length;
+	if (!rendered.length) return null;
+
+	// セクションの描画テキストが、ソースのどこから始まるかを求める
+	let sectionStart = chars.findIndex((c) => c.line >= lineStart);
+	if (sectionStart < 0) sectionStart = 0;
+	let base = sectionStart;
+	for (const k of [24, 12, 6, 3, 1]) {
+		const head = rendered.slice(0, k);
+		if (!head) continue;
+		const occ = allIndexes(source, head);
+		if (occ.length) {
+			base = occ.reduce((b, c) => (Math.abs(c - sectionStart) < Math.abs(b - sectionStart) ? c : b), occ[0]);
+			break;
+		}
+	}
+
+	let idx: number;
+	if (source.slice(base, base + rendered.length) === rendered) {
+		// 描画テキストとソースが完全に一致する場合はそのまま対応付ける
+		idx = base + Math.min(caret, rendered.length);
+	} else {
+		idx = mapCaret(rendered, caret, source, base + caret);
+	}
+	if (idx < 0) return null;
+
+	if (idx >= chars.length || (caret >= rendered.length && idx > 0)) {
+		const c = chars[Math.min(idx, chars.length) - 1];
+		return { line: c.line, ch: c.ch + 1 };
+	}
+	const hit = chars[idx];
+	return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
+}
+
+/**
+ * 行が空行（または表示内容のない行）かどうか
+ */
+export function isBlankLine(line: string | undefined): boolean {
+	return line === undefined || /^\s*(```+.*|~~~+.*|\$\$|---)?\s*$/.test(line);
+}
+
+/**
+ * estimate に最も近い、内容のある行を返す。範囲内に無ければ estimate をそのまま返す。
+ */
+export function nearestContentLine(allLines: string[], lineStart: number, lineEnd: number, estimate: number): number {
+	for (let d = 0; d <= lineEnd - lineStart; d++) {
+		for (const l of [estimate + d, estimate - d]) {
+			if (l >= lineStart && l <= lineEnd && !isBlankLine(allLines[l])) return l;
+		}
+	}
+	return estimate;
 }

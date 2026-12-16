@@ -1,7 +1,7 @@
 import { MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./settings";
-import { locateInSection, SourcePos } from "./locate";
+import { locateNear, nearestContentLine, SourcePos } from "./locate";
 import { t } from "./i18n";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -175,12 +175,12 @@ export default class ClickEditPlugin extends Plugin {
 			if (!section) return info;
 
 			const allLines = view.data.split("\n");
-			const lineStart = Math.max(0, Math.min(section.lineStart, allLines.length - 1));
+			const last = allLines.length - 1;
+			const lineStart = Math.max(0, Math.min(section.lineStart, last));
 			const lineEnd = Math.max(
 				lineStart,
-				Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, allLines.length - 1)
+				Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, last)
 			);
-			const lines = allLines.slice(lineStart, lineEnd + 1);
 
 			// 1. クリックした文字から、文字単位で特定する
 			const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
@@ -188,28 +188,29 @@ export default class ClickEditPlugin extends Plugin {
 				const range = target.ownerDocument.createRange();
 				range.setStart(section.el, 0);
 				range.setEnd(caret.node, caret.offset);
-				const pos = locateInSection(
-					lines,
+				const pos = locateNear(
+					allLines,
 					lineStart,
+					lineEnd,
 					range.toString(),
 					section.el.textContent ?? "",
 					caret.after
 				);
 				if (pos) {
+					console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> cursor", pos);
 					info.pos = pos;
 					info.exact = true;
 					return info;
 				}
 			}
 
-			// 2. 特定できない場合は、セクション内の縦位置から行を推定する
+			// 2. 特定できない場合は、セクション内の縦位置から行を推定する（空行は避ける）
 			const rect = section.el.getBoundingClientRect();
 			const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
 			const n = lineEnd - lineStart + 1;
-			let line = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
-			// 空行やフェンス行を避け、内容のある行に寄せる
-			while (line > lineStart && /^\s*(```|~~~|\$\$)?\s*$/.test(allLines[line])) line--;
-			info.pos = { line, ch: 0 };
+			const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
+			info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
+			console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
 		} catch (e) {
 			console.warn("ClickEdit: failed to locate click position", e);
 		}
