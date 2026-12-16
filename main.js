@@ -820,7 +820,11 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       }
       for (let i = 0; i < doms.length - 1; i++) {
         const between = doms[i].nextElementSibling;
-        if (between && between !== doms[i + 1] && between.classList.contains("menu-separator")) between.remove();
+        if (between === doms[i + 1]) {
+          const sep = doms[i].ownerDocument.createElement("div");
+          sep.className = "menu-separator";
+          parent.insertBefore(sep, doms[i + 1]);
+        }
       }
       const last = parent.lastElementChild;
       if (last && !doms.includes(last) && last.classList.contains("menu-separator")) last.remove();
