@@ -462,6 +462,8 @@ export default class ClickEditPlugin extends Plugin {
 				items.push(item);
 				item.setTitle(s.deleteLineMenuItem)
 					.setIcon("trash-2")
+					// 削除操作なので、文字とアイコンを赤（警告色）で表示する
+					.setWarning(true)
 					.setSection("clickedit")
 					.onClick(() => this.deleteLines(editor));
 			});
