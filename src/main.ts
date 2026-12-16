@@ -501,10 +501,14 @@ export default class ClickEditPlugin extends Plugin {
 				sep.className = "menu-separator";
 				parent.insertBefore(sep, next);
 			}
-			// 自分の項目の間に区切り線が入っていれば取り除く
+			// 押し間違いを防ぐため、自分の項目の間にも区切り線を入れる
 			for (let i = 0; i < doms.length - 1; i++) {
 				const between = doms[i].nextElementSibling;
-				if (between && between !== doms[i + 1] && between.classList.contains("menu-separator")) between.remove();
+				if (between === doms[i + 1]) {
+					const sep = doms[i].ownerDocument.createElement("div");
+					sep.className = "menu-separator";
+					parent.insertBefore(sep, doms[i + 1]);
+				}
 			}
 			// 移動により末尾に残った区切り線を取り除く
 			const last = parent.lastElementChild;
