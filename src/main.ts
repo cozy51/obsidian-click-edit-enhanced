@@ -1,0 +1,436 @@
+import { MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
+import { EditorView } from "@codemirror/view";
+import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./settings";
+import { locateInSection, SourcePos } from "./locate";
+import { t } from "./i18n";
+
+/** ダブルクリック時点で取得しておくクリック情報 */
+interface ClickInfo {
+	/** クリックした文字の Markdown 上の位置（特定できない場合は null） */
+	pos: SourcePos | null;
+	/** pos が文字単位で特定できたか（false の場合は行のみ推定） */
+	exact: boolean;
+	/** クリック位置の、ビュー上端からの Y 座標（スクロール維持用） */
+	offsetY: number;
+}
+
+/** 閲覧モードの描画セクション（Obsidian の非公開 API） */
+interface PreviewSection {
+	el: HTMLElement;
+	lineStart: number;
+	lineEnd: number;
+}
+
+/** トリプルクリック判定のためにダブルクリック動作を保留する時間 (ms) */
+const TRIPLE_CLICK_WAIT = 350;
+
+/** 「操作用の要素」とみなす要素 */
+const INTERACTIVE_SELECTOR = [
+	"a",
+	"button",
+	"input",
+	"textarea",
+	"select",
+	"option",
+	"label",
+	"summary",
+	"iframe",
+	"video",
+	"audio",
+	"[contenteditable='true']",
+	"[role='button']",
+	".clickable-icon",
+	".collapse-indicator",
+	".heading-collapse-indicator",
+	".list-collapse-indicator",
+	".callout-fold",
+	".task-list-item-checkbox",
+	".copy-code-button",
+	".metadata-container",
+	".frontmatter-container",
+	".internal-query",
+	".block-language-dataview",
+	".footnote-backref",
+].join(",");
+
+const CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
+
+export default class ClickEditPlugin extends Plugin {
+	settings: ClickEditSettings = { ...DEFAULT_SETTINGS };
+
+	private pendingTimer: number | null = null;
+	private pendingClick: ClickInfo | null = null;
+
+	async onload(): Promise<void> {
+		await this.loadSettings();
+		this.addSettingTab(new ClickEditSettingTab(this.app, this));
+
+		this.registerDocument(document);
+		this.registerEvent(
+			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
+		);
+
+		// 右クリックメニューの先頭に「編集モードを終了」を追加
+		this.registerEvent(
+			this.app.workspace.on("editor-menu", (menu, _editor, info) => {
+				if (!this.settings.exitMenuItem) return;
+				if (!(info instanceof MarkdownView) || info.getMode() !== "source") return;
+				this.addExitMenuItem(menu, info);
+			})
+		);
+	}
+
+	onunload(): void {
+		this.clearPending();
+	}
+
+	async loadSettings(): Promise<void> {
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+	}
+
+	async saveSettings(): Promise<void> {
+		await this.saveData(this.settings);
+	}
+
+	private registerDocument(doc: Document): void {
+		this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
+		this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt));
+	}
+
+	// ------------------------------------------------------------------
+	// 閲覧モード → 編集モード
+	// ------------------------------------------------------------------
+
+	private onClick(evt: MouseEvent): void {
+		if (evt.button !== 0 || evt.detail < 2) return;
+		if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+
+		const s = this.settings;
+		if (!s.doubleClickToEdit && !s.tripleClickForSource) return;
+
+		const target = evt.target as HTMLElement | null;
+		if (!target || typeof target.closest !== "function") return;
+
+		const view = this.findPreviewView(target);
+		if (!view) {
+			this.clearPending();
+			return;
+		}
+		if (s.ignoreInteractive && target.closest(INTERACTIVE_SELECTOR)) return;
+		if (s.ignoreCodeBlocks && target.closest(CODE_SELECTOR)) return;
+
+		if (evt.detail === 2) {
+			// DOM が切り替わる前に、クリック位置を取得しておく
+			const click = this.captureClick(view, evt);
+			if (s.tripleClickForSource) {
+				// 3 回目のクリックを待ってから動作を決める
+				this.clearPending();
+				this.pendingClick = click;
+				this.pendingTimer = window.setTimeout(() => {
+					this.pendingTimer = null;
+					this.pendingClick = null;
+					if (s.doubleClickToEdit) void this.enterEdit(view, click, s.editMode === "source");
+				}, TRIPLE_CLICK_WAIT);
+			} else {
+				void this.enterEdit(view, click, s.editMode === "source");
+			}
+		} else if (evt.detail === 3 && s.tripleClickForSource) {
+			const click = this.pendingClick ?? this.captureClick(view, evt);
+			this.clearPending();
+			void this.enterEdit(view, click, true);
+		}
+	}
+
+	private clearPending(): void {
+		if (this.pendingTimer !== null) window.clearTimeout(this.pendingTimer);
+		this.pendingTimer = null;
+		this.pendingClick = null;
+	}
+
+	/** target を含む、閲覧モードの MarkdownView を探す */
+	private findPreviewView(target: HTMLElement): MarkdownView | null {
+		for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+			const view = leaf.view;
+			if (!(view instanceof MarkdownView)) continue;
+			if (view.getMode() !== "preview") continue;
+			if (view.previewMode.containerEl.contains(target)) return view;
+		}
+		return null;
+	}
+
+	/** クリックされた位置を Markdown 上の行・列に変換する */
+	private captureClick(view: MarkdownView, evt: MouseEvent): ClickInfo {
+		const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
+		const info: ClickInfo = { pos: null, exact: false, offsetY };
+		const target = evt.target as HTMLElement;
+
+		try {
+			const renderer = (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } })
+				.renderer;
+			const sections = renderer?.sections;
+			if (!Array.isArray(sections)) return info;
+			const section = sections.find(
+				(sec) => sec.el && sec.el.contains(target) && typeof sec.lineStart === "number"
+			);
+			if (!section) return info;
+
+			const allLines = view.data.split("\n");
+			const lineStart = Math.max(0, Math.min(section.lineStart, allLines.length - 1));
+			const lineEnd = Math.max(
+				lineStart,
+				Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, allLines.length - 1)
+			);
+			const lines = allLines.slice(lineStart, lineEnd + 1);
+
+			// 1. クリックした文字から、文字単位で特定する
+			const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
+			if (caret && section.el.contains(caret.node)) {
+				const range = target.ownerDocument.createRange();
+				range.setStart(section.el, 0);
+				range.setEnd(caret.node, caret.offset);
+				const pos = locateInSection(
+					lines,
+					lineStart,
+					range.toString(),
+					section.el.textContent ?? "",
+					caret.after
+				);
+				if (pos) {
+					info.pos = pos;
+					info.exact = true;
+					return info;
+				}
+			}
+
+			// 2. 特定できない場合は、セクション内の縦位置から行を推定する
+			const rect = section.el.getBoundingClientRect();
+			const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
+			const n = lineEnd - lineStart + 1;
+			let line = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
+			// 空行やフェンス行を避け、内容のある行に寄せる
+			while (line > lineStart && /^\s*(```|~~~|\$\$)?\s*$/.test(allLines[line])) line--;
+			info.pos = { line, ch: 0 };
+		} catch (e) {
+			console.warn("ClickEdit: failed to locate click position", e);
+		}
+		return info;
+	}
+
+	/**
+	 * 座標にある文字を求める。
+	 * offset はクリックした文字の直前、after は文字の右半分をクリックしたかどうか。
+	 */
+	private caretFromPoint(
+		doc: Document,
+		x: number,
+		y: number
+	): { node: Node; offset: number; after: boolean } | null {
+		let node: Node | null = null;
+		let offset = 0;
+		const d = doc as Document & {
+			caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+		};
+		if (typeof d.caretRangeFromPoint === "function") {
+			const r = d.caretRangeFromPoint(x, y);
+			if (r) {
+				node = r.startContainer;
+				offset = r.startOffset;
+			}
+		} else if (typeof d.caretPositionFromPoint === "function") {
+			const p = d.caretPositionFromPoint(x, y);
+			if (p) {
+				node = p.offsetNode;
+				offset = p.offset;
+			}
+		}
+		if (!node) return null;
+		if (node.nodeType !== Node.TEXT_NODE) return { node, offset, after: false };
+
+		const len = (node as Text).length;
+		const range = doc.createRange();
+		// キャレットの前後の文字のうち、実際に座標を含む文字を採用する
+		for (const i of [offset, offset - 1]) {
+			if (i < 0 || i >= len) continue;
+			range.setStart(node, i);
+			range.setEnd(node, i + 1);
+			for (const rect of Array.from(range.getClientRects())) {
+				if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+					return { node, offset: i, after: x > rect.left + rect.width / 2 };
+				}
+			}
+		}
+		if (offset >= len && len > 0) return { node, offset: len - 1, after: true };
+		return { node, offset, after: false };
+	}
+
+	/** 編集モードに切り替え、カーソルとスクロール位置を反映する */
+	private async enterEdit(view: MarkdownView, click: ClickInfo, source: boolean): Promise<void> {
+		if (view.getMode() !== "preview") return;
+		// 閲覧モードでのダブルクリックによる単語選択を解除
+		view.containerEl.ownerDocument.getSelection()?.removeAllRanges();
+
+		const leaf = view.leaf;
+		const vs = leaf.getViewState();
+		await leaf.setViewState(
+			{ ...vs, state: { ...(vs.state ?? {}), mode: "source", source } },
+			{ history: false } as never
+		);
+		if (leaf.view !== view || view.getMode() !== "source") return;
+		this.placeCursor(view, click);
+	}
+
+	private placeCursor(view: MarkdownView, click: ClickInfo): void {
+		const editor = view.editor;
+		const pos = click.pos;
+		if (!pos) {
+			editor.focus();
+			return;
+		}
+
+		const compute = () => {
+			const line = Math.max(0, Math.min(pos.line, editor.lineCount() - 1));
+			const len = editor.getLine(line).length;
+			let ch: number;
+			switch (this.settings.cursorPosition) {
+				case "line-start":
+					ch = 0;
+					break;
+				case "click":
+					ch = click.exact ? Math.min(pos.ch, len) : len;
+					break;
+				case "line-end":
+				default:
+					// 折り返し表示に関係なく、Markdown 上の論理的な行末
+					ch = len;
+			}
+			// スクロールの基準は「クリックした文字」。クリックした行が同じ高さに来るようにする
+			const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
+			return { line, ch, anchorCh };
+		};
+
+		const apply = (): boolean => {
+			const { line, ch, anchorCh } = compute();
+			const cm = (editor as unknown as { cm?: EditorView }).cm;
+			if (cm && cm.state && cm.state.doc.lines > line) {
+				const lineInfo = cm.state.doc.line(line + 1);
+				const head = lineInfo.from + ch;
+				const scrollPos = lineInfo.from + anchorCh;
+				const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
+				cm.dispatch({
+					selection: { anchor: head },
+					effects: EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }),
+				});
+				cm.focus();
+				// カーソルが画面外になる場合（長い折り返し行の行末など）は最小限スクロール
+				cm.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+				return cm.state.selection.main.head === head;
+			}
+			editor.setCursor({ line, ch });
+			editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
+			editor.focus();
+			const cur = editor.getCursor();
+			return cur.line === line && cur.ch === ch;
+		};
+
+		apply();
+		// モード切り替え直後は Obsidian がスクロール・カーソルを復元することがあるため、
+		// 描画後にもう一度反映して確実にする
+		window.requestAnimationFrame(() => {
+			if (view.getMode() !== "source") return;
+			apply();
+			window.setTimeout(() => {
+				if (view.getMode() !== "source") return;
+				const { line, ch } = compute();
+				const cur = editor.getCursor();
+				if (cur.line !== line || cur.ch !== ch) apply();
+			}, 60);
+		});
+	}
+
+	/** ビュー上端からエディタのスクロール領域上端までの距離 */
+	private scrollerOffset(view: MarkdownView, cm: EditorView): number {
+		return cm.scrollDOM.getBoundingClientRect().top - view.contentEl.getBoundingClientRect().top;
+	}
+
+	// ------------------------------------------------------------------
+	// 編集モード → 閲覧モード
+	// ------------------------------------------------------------------
+
+	private onKeyDown(evt: KeyboardEvent): void {
+		if (!this.settings.escapeToReading) return;
+		if (evt.key !== "Escape" || evt.defaultPrevented) return;
+		// IME 変換中の Esc は変換の取り消しなので無視
+		if (evt.isComposing || evt.keyCode === 229) return;
+		if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view || view.getMode() !== "source") return;
+		const target = evt.target as Node | null;
+		if (!target || !view.contentEl.contains(target)) return;
+		// Vim モードでは Esc はノーマルモードへの切り替えに使われる
+		if ((this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("vimMode")) return;
+		// 補完候補などのポップアップが開いている場合はそちらを優先
+		if (view.containerEl.ownerDocument.querySelector(".suggestion-container, .modal-container")) return;
+
+		evt.preventDefault();
+		void this.exitEdit(view);
+	}
+
+	private async exitEdit(view: MarkdownView): Promise<void> {
+		if (view.getMode() !== "source") return;
+		const leaf = view.leaf;
+		const vs = leaf.getViewState();
+		await leaf.setViewState(
+			{ ...vs, state: { ...(vs.state ?? {}), mode: "preview" } },
+			{ history: false } as never
+		);
+	}
+
+	// ------------------------------------------------------------------
+	// 右クリックメニュー
+	// ------------------------------------------------------------------
+
+	private addExitMenuItem(menu: Menu, view: MarkdownView): void {
+		let added: MenuItem | null = null;
+		menu.addItem((item) => {
+			added = item;
+			item
+				.setTitle(t().exitMenuItem)
+				.setIcon("book-open")
+				.setSection("clickedit")
+				.onClick(() => void this.exitEdit(view));
+		});
+		if (!added) return;
+		const item: MenuItem = added;
+
+		// メニュー項目の並びの先頭へ移動（非公開 API のため存在確認しながら行う）
+		const m = menu as unknown as { items?: unknown[]; sections?: string[] };
+		if (Array.isArray(m.items)) {
+			const i = m.items.indexOf(item);
+			if (i > 0) {
+				m.items.splice(i, 1);
+				m.items.unshift(item);
+			}
+		}
+		if (Array.isArray(m.sections) && !m.sections.includes("clickedit")) {
+			m.sections.unshift("clickedit");
+		}
+
+		// メニュー表示後、DOM 上でも先頭に配置し、区切り線を入れる
+		window.setTimeout(() => {
+			const dom = (item as unknown as { dom?: HTMLElement }).dom;
+			const parent = dom?.parentElement;
+			if (!dom || !parent) return;
+			if (parent.firstElementChild !== dom) parent.insertBefore(dom, parent.firstElementChild);
+			const next = dom.nextElementSibling;
+			if (next && !next.classList.contains("menu-separator")) {
+				const sep = dom.ownerDocument.createElement("div");
+				sep.className = "menu-separator";
+				parent.insertBefore(sep, next);
+			}
+			// 移動により末尾に残った区切り線を取り除く
+			const last = parent.lastElementChild;
+			if (last && last !== dom && last.classList.contains("menu-separator")) last.remove();
+		}, 0);
+	}
+}

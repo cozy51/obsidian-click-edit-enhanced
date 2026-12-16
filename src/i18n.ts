@@ -1,0 +1,80 @@
+/**
+ * 表示言語の切り替え。Obsidian の言語設定（設定 → 一般 → 言語）に追従する。
+ */
+import * as obsidian from "obsidian";
+
+const en = {
+	doubleClickName: "Double-click to edit",
+	doubleClickDesc: "Double-click a note in reading mode to enter edit mode.",
+	tripleClickName: "Triple-click for source mode",
+	tripleClickDesc: "Triple-click a note in reading mode to go straight to source mode.",
+	escapeName: "Escape to reading mode",
+	escapeDesc: "Press Escape while editing to return to reading mode.",
+	editModeName: "Edit mode",
+	editModeDesc: "Choose whether ClickEdit opens notes in Live Preview or source mode.",
+	editModeLive: "Live Preview",
+	editModeSource: "Source mode",
+	cursorName: "Cursor position",
+	cursorDesc:
+		"Choose where the cursor is placed after switching to edit mode. Line end always uses the end of the Markdown line, even when the line is visually wrapped.",
+	cursorLineStart: "Line start",
+	cursorLineEnd: "Line end",
+	cursorClick: "Click position",
+	ignoreCodeName: "Ignore code blocks",
+	ignoreCodeDesc: "Do not enter edit mode when double-clicking inline code or code blocks.",
+	ignoreInteractiveName: "Ignore interactive elements",
+	ignoreInteractiveDesc:
+		"Do not enter edit mode when double-clicking buttons, inputs, fold controls, or similar UI elements.",
+	exitMenuName: "Exit edit mode from context menu",
+	exitMenuDesc: "Add \"Exit edit mode\" to the top of the editor's right-click menu.",
+	exitMenuItem: "Exit edit mode",
+};
+
+export type Strings = typeof en;
+
+const ja: Strings = {
+	doubleClickName: "ダブルクリックで編集",
+	doubleClickDesc: "閲覧モードでノートをダブルクリックすると、編集モードに切り替えます。",
+	tripleClickName: "トリプルクリックでソースモード",
+	tripleClickDesc: "閲覧モードでノートをトリプルクリックすると、直接ソースモードに切り替えます。",
+	escapeName: "Escキーで閲覧モードに戻る",
+	escapeDesc: "編集中にEscキーを押すと、閲覧モードに戻ります。",
+	editModeName: "編集モード",
+	editModeDesc: "ClickEditで切り替える編集モードを、ライブプレビューとソースモードから選択します。",
+	editModeLive: "ライブプレビュー",
+	editModeSource: "ソースモード",
+	cursorName: "カーソル位置",
+	cursorDesc:
+		"編集モードに切り替えたときのカーソル位置を選択します。「行末」は折り返し表示されている場合でも、Markdown上の行の末尾に移動します。",
+	cursorLineStart: "行頭",
+	cursorLineEnd: "行末",
+	cursorClick: "クリックした位置",
+	ignoreCodeName: "コードブロックを無視",
+	ignoreCodeDesc: "インラインコードやコードブロックをダブルクリックしたときは、編集モードに切り替えません。",
+	ignoreInteractiveName: "操作用の要素を無視",
+	ignoreInteractiveDesc:
+		"ボタン、入力欄、折りたたみボタンなどのUI要素をダブルクリックしたときは、編集モードに切り替えません。",
+	exitMenuName: "右クリックメニューで編集モードを終了",
+	exitMenuDesc: "エディタの右クリックメニューの先頭に「編集モードを終了」を追加します。",
+	exitMenuItem: "編集モードを終了",
+};
+
+const locales: Record<string, Strings> = { en, ja };
+
+/** Obsidian の現在の表示言語コード（例: "en", "ja"）を返す */
+export function currentLanguage(): string {
+	const getLanguage = (obsidian as unknown as { getLanguage?: () => string }).getLanguage;
+	if (typeof getLanguage === "function") {
+		try {
+			return getLanguage();
+		} catch {
+			/* 古い Obsidian では未実装 */
+		}
+	}
+	return window.localStorage.getItem("language") || "en";
+}
+
+export function t(): Strings {
+	const lang = currentLanguage().toLowerCase();
+	return locales[lang] ?? locales[lang.split("-")[0]] ?? en;
+}
