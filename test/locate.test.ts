@@ -1,4 +1,4 @@
-import { locateInSection, stripMarkdownLine } from "../src/locate";
+import { locateInSection, locateNear, nearestContentLine, stripMarkdownLine } from "../src/locate";
 
 let failed = 0;
 function eq(name: string, actual: unknown, expected: unknown) {
@@ -68,6 +68,35 @@ function click(lines: string[], first: number, rendered: string, marker: string,
 	const src = ["式 $x^2$ の後ろの文字列"];
 	const rendered = "式 x2 の後ろの文字列";
 	eq("数式の後ろ", click(src, 0, rendered, "列"), { line: 0, ch: 14 });
+}
+
+// セクションの行範囲がずれている場合（スクリーンショットの構成）
+{
+	const doc = [
+		"### 🔷 大分への確認",
+		"",
+		"- [岩井@CFA第1技術部1課](https://example.com)",
+		"",
+		"### 🔷 MMC大分依頼 ==済==",
+		"",
+		"- [額田@MMC大分品質](https://example.com)",
+		"\t- [[HH1-50230-61_レバー_ブッシュ圧入口写真_20221103]]",
+	];
+	const rendered = "🔷 MMC大分依頼 済";
+	const before = (m: string) => rendered.slice(0, rendered.indexOf(m));
+	eq("見出し: 正しい範囲", locateNear(doc, 4, 4, before("依"), rendered), { line: 4, ch: 12 });
+	eq("見出し: 前の空行を含む範囲", locateNear(doc, 3, 4, before("依"), rendered), { line: 4, ch: 12 });
+	eq("見出し: 1行前にずれた範囲", locateNear(doc, 3, 3, before("依"), rendered), { line: 4, ch: 12 });
+	eq("見出し: 1行後ろにずれた範囲", locateNear(doc, 5, 5, before("依"), rendered), { line: 4, ch: 12 });
+	eq("見出し: 行末の右側をクリック", locateNear(doc, 3, 4, rendered, rendered), { line: 4, ch: 18 });
+
+	const list = "額田@MMC大分品質\nHH1-50230-61_レバー_ブッシュ圧入口写真_20221103";
+	const lb = (m: string) => list.slice(0, list.indexOf(m));
+	eq("リスト1行目", locateNear(doc, 5, 7, lb("品質"), list), { line: 6, ch: 11 });
+	eq("リスト2行目", locateNear(doc, 5, 7, lb("写真"), list), { line: 7, ch: 29 });
+
+	eq("推定: 空行を避ける", nearestContentLine(doc, 3, 4, 3), 4);
+	eq("推定: 内容行はそのまま", nearestContentLine(doc, 2, 4, 2), 2);
 }
 
 eq("strip heading", stripMarkdownLine("# Title", false).text, "Title");

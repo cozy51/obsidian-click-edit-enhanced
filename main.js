@@ -287,11 +287,11 @@ function allIndexes(hay, needle) {
   }
   return res;
 }
-function mapCaret(rendered, caret, source) {
+function mapCaret(rendered, caret, source, expectedPos) {
   if (!rendered.length || !source.length) return -1;
   caret = Math.max(0, Math.min(caret, rendered.length));
   if (rendered === source) return caret;
-  const expected = rendered.length > 0 ? caret * source.length / rendered.length : 0;
+  const expected = expectedPos !== void 0 ? expectedPos : rendered.length > 0 ? caret * source.length / rendered.length : 0;
   const nearest = (cands) => cands.reduce((best, c) => Math.abs(c - expected) < Math.abs(best - expected) ? c : best, cands[0]);
   for (const w of [32, 20, 12, 8, 5, 3, 2]) {
     const before = rendered.slice(Math.max(0, caret - w), caret);
@@ -311,20 +311,56 @@ function mapCaret(rendered, caret, source) {
   }
   return -1;
 }
-function locateInSection(lines, firstLine, renderedBefore, renderedAll, afterChar = false) {
-  const chars = buildPlainChars(lines, firstLine);
+var SEARCH_PADDING = 3;
+function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, afterChar = false) {
+  if (!allLines.length) return null;
+  const last = allLines.length - 1;
+  lineStart = Math.max(0, Math.min(lineStart, last));
+  lineEnd = Math.max(lineStart, Math.min(lineEnd, last));
+  const from = Math.max(0, lineStart - SEARCH_PADDING);
+  const to = Math.min(last, lineEnd + SEARCH_PADDING);
+  const chars = buildPlainChars(allLines.slice(from, to + 1), from);
   if (!chars.length) return null;
   const source = chars.map((c) => c.c).join("");
   const rendered = normalize(renderedAll);
   const caret = normalize(renderedBefore).length;
-  const idx = mapCaret(rendered, caret, source);
+  if (!rendered.length) return null;
+  let sectionStart = chars.findIndex((c) => c.line >= lineStart);
+  if (sectionStart < 0) sectionStart = 0;
+  let base = sectionStart;
+  for (const k of [24, 12, 6, 3, 1]) {
+    const head = rendered.slice(0, k);
+    if (!head) continue;
+    const occ = allIndexes(source, head);
+    if (occ.length) {
+      base = occ.reduce((b, c) => Math.abs(c - sectionStart) < Math.abs(b - sectionStart) ? c : b, occ[0]);
+      break;
+    }
+  }
+  let idx;
+  if (source.slice(base, base + rendered.length) === rendered) {
+    idx = base + Math.min(caret, rendered.length);
+  } else {
+    idx = mapCaret(rendered, caret, source, base + caret);
+  }
   if (idx < 0) return null;
-  if (idx >= chars.length) {
-    const last = chars[chars.length - 1];
-    return { line: last.line, ch: last.ch + 1 };
+  if (idx >= chars.length || caret >= rendered.length && idx > 0) {
+    const c = chars[Math.min(idx, chars.length) - 1];
+    return { line: c.line, ch: c.ch + 1 };
   }
   const hit = chars[idx];
   return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
+}
+function isBlankLine(line) {
+  return line === void 0 || /^\s*(```+.*|~~~+.*|\$\$|---)?\s*$/.test(line);
+}
+function nearestContentLine(allLines, lineStart, lineEnd, estimate) {
+  for (let d = 0; d <= lineEnd - lineStart; d++) {
+    for (const l of [estimate + d, estimate - d]) {
+      if (l >= lineStart && l <= lineEnd && !isBlankLine(allLines[l])) return l;
+    }
+  }
+  return estimate;
 }
 
 // src/main.ts
@@ -459,25 +495,27 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       );
       if (!section) return info;
       const allLines = view.data.split("\n");
-      const lineStart = Math.max(0, Math.min(section.lineStart, allLines.length - 1));
+      const last = allLines.length - 1;
+      const lineStart = Math.max(0, Math.min(section.lineStart, last));
       const lineEnd = Math.max(
         lineStart,
-        Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, allLines.length - 1)
+        Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, last)
       );
-      const lines = allLines.slice(lineStart, lineEnd + 1);
       const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
       if (caret && section.el.contains(caret.node)) {
         const range = target.ownerDocument.createRange();
         range.setStart(section.el, 0);
         range.setEnd(caret.node, caret.offset);
-        const pos = locateInSection(
-          lines,
+        const pos = locateNear(
+          allLines,
           lineStart,
+          lineEnd,
           range.toString(),
           (_a = section.el.textContent) != null ? _a : "",
           caret.after
         );
         if (pos) {
+          console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> cursor", pos);
           info.pos = pos;
           info.exact = true;
           return info;
@@ -486,9 +524,9 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       const rect = section.el.getBoundingClientRect();
       const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
       const n = lineEnd - lineStart + 1;
-      let line = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
-      while (line > lineStart && /^\s*(```|~~~|\$\$)?\s*$/.test(allLines[line])) line--;
-      info.pos = { line, ch: 0 };
+      const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
+      info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
+      console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
     } catch (e) {
       console.warn("ClickEdit: failed to locate click position", e);
     }
