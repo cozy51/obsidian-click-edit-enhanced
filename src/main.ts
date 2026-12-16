@@ -1,4 +1,4 @@
-import { MarkdownPostProcessorContext, MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
+import { Editor, MarkdownPostProcessorContext, MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./settings";
 import { locateNear, SourcePos } from "./locate";
@@ -83,10 +83,10 @@ export default class ClickEditPlugin extends Plugin {
 
 		// 右クリックメニューの先頭に「編集モードを終了」を追加
 		this.registerEvent(
-			this.app.workspace.on("editor-menu", (menu, _editor, info) => {
-				if (!this.settings.exitMenuItem) return;
+			this.app.workspace.on("editor-menu", (menu, editor, info) => {
+				if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
 				if (!(info instanceof MarkdownView) || info.getMode() !== "source") return;
-				this.addExitMenuItem(menu, info);
+				this.addTopMenuItems(menu, editor, info);
 			})
 		);
 	}
@@ -444,47 +444,106 @@ export default class ClickEditPlugin extends Plugin {
 	// 右クリックメニュー
 	// ------------------------------------------------------------------
 
-	private addExitMenuItem(menu: Menu, view: MarkdownView): void {
-		let added: MenuItem | null = null;
-		menu.addItem((item) => {
-			added = item;
-			item
-				.setTitle(t().exitMenuItem)
-				.setIcon("book-open")
-				.setSection("clickedit")
-				.onClick(() => void this.exitEdit(view));
-		});
-		if (!added) return;
-		const item: MenuItem = added;
+	/** 右クリックメニューの先頭に「編集モードを終了」「行を削除」を追加する */
+	private addTopMenuItems(menu: Menu, editor: Editor, view: MarkdownView): void {
+		const s = t();
+		const items: MenuItem[] = [];
+		if (this.settings.exitMenuItem) {
+			menu.addItem((item) => {
+				items.push(item);
+				item.setTitle(s.exitMenuItem)
+					.setIcon("book-open")
+					.setSection("clickedit")
+					.onClick(() => void this.exitEdit(view));
+			});
+		}
+		if (this.settings.deleteLineMenuItem) {
+			menu.addItem((item) => {
+				items.push(item);
+				item.setTitle(s.deleteLineMenuItem)
+					.setIcon("trash-2")
+					.setSection("clickedit")
+					.onClick(() => this.deleteLines(editor));
+			});
+		}
+		if (!items.length) return;
 
 		// メニュー項目の並びの先頭へ移動（非公開 API のため存在確認しながら行う）
 		const m = menu as unknown as { items?: unknown[]; sections?: string[] };
 		if (Array.isArray(m.items)) {
-			const i = m.items.indexOf(item);
-			if (i > 0) {
-				m.items.splice(i, 1);
-				m.items.unshift(item);
+			const list = m.items;
+			for (const item of items) {
+				const i = list.indexOf(item);
+				if (i >= 0) list.splice(i, 1);
 			}
+			list.unshift(...items);
 		}
 		if (Array.isArray(m.sections) && !m.sections.includes("clickedit")) {
 			m.sections.unshift("clickedit");
 		}
 
-		// メニュー表示後、DOM 上でも先頭に配置し、区切り線を入れる
+		// メニュー表示後、DOM 上でも先頭に順番どおり配置し、区切り線を入れる
 		window.setTimeout(() => {
-			const dom = (item as unknown as { dom?: HTMLElement }).dom;
-			const parent = dom?.parentElement;
-			if (!dom || !parent) return;
-			if (parent.firstElementChild !== dom) parent.insertBefore(dom, parent.firstElementChild);
-			const next = dom.nextElementSibling;
+			const doms = items
+				.map((item) => (item as unknown as { dom?: HTMLElement }).dom)
+				.filter((d): d is HTMLElement => !!d && !!d.parentElement);
+			if (!doms.length) return;
+			const parent = doms[0].parentElement as HTMLElement;
+			let ref: Element | null = parent.firstElementChild;
+			for (const d of doms) {
+				if (d !== ref) parent.insertBefore(d, ref);
+				ref = d.nextElementSibling;
+			}
+			const lastDom = doms[doms.length - 1];
+			const next = lastDom.nextElementSibling;
 			if (next && !next.classList.contains("menu-separator")) {
-				const sep = dom.ownerDocument.createElement("div");
+				const sep = lastDom.ownerDocument.createElement("div");
 				sep.className = "menu-separator";
 				parent.insertBefore(sep, next);
 			}
+			// 自分の項目の間に区切り線が入っていれば取り除く
+			for (let i = 0; i < doms.length - 1; i++) {
+				const between = doms[i].nextElementSibling;
+				if (between && between !== doms[i + 1] && between.classList.contains("menu-separator")) between.remove();
+			}
 			// 移動により末尾に残った区切り線を取り除く
 			const last = parent.lastElementChild;
-			if (last && last !== dom && last.classList.contains("menu-separator")) last.remove();
+			if (last && !doms.includes(last as HTMLElement) && last.classList.contains("menu-separator")) last.remove();
 		}, 0);
+	}
+
+	/**
+	 * カーソル（または選択範囲）がある行を削除する。
+	 * Ctrl+Shift+K と同じ Obsidian のコマンドを実行し、無ければ自前で削除する。
+	 */
+	private deleteLines(editor: Editor): void {
+		const commands = (this.app as unknown as {
+			commands?: { executeCommandById?: (id: string) => boolean };
+		}).commands;
+		if (commands?.executeCommandById?.("editor:delete-paragraph")) return;
+
+		const sels = editor.listSelections();
+		const ranges = sels
+			.map((sel) => {
+				const a = Math.min(sel.anchor.line, sel.head.line);
+				const b = Math.max(sel.anchor.line, sel.head.line);
+				return { from: a, to: b };
+			})
+			.sort((x, y) => y.from - x.from);
+		const last = editor.lastLine();
+		for (const { from, to } of ranges) {
+			if (to < last) {
+				editor.replaceRange("", { line: from, ch: 0 }, { line: to + 1, ch: 0 });
+			} else if (from > 0) {
+				editor.replaceRange(
+					"",
+					{ line: from - 1, ch: editor.getLine(from - 1).length },
+					{ line: to, ch: editor.getLine(to).length }
+				);
+			} else {
+				editor.replaceRange("", { line: 0, ch: 0 }, { line: to, ch: editor.getLine(to).length });
+			}
+		}
+		editor.focus();
 	}
 }
