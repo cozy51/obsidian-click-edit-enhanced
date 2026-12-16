@@ -1,0 +1,677 @@
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/main.ts
+var main_exports = {};
+__export(main_exports, {
+  default: () => ClickEditPlugin
+});
+module.exports = __toCommonJS(main_exports);
+var import_obsidian2 = require("obsidian");
+var import_view = require("@codemirror/view");
+
+// src/settings.ts
+var import_obsidian = require("obsidian");
+
+// src/i18n.ts
+var obsidian = __toESM(require("obsidian"));
+var en = {
+  doubleClickName: "Double-click to edit",
+  doubleClickDesc: "Double-click a note in reading mode to enter edit mode.",
+  tripleClickName: "Triple-click for source mode",
+  tripleClickDesc: "Triple-click a note in reading mode to go straight to source mode.",
+  escapeName: "Escape to reading mode",
+  escapeDesc: "Press Escape while editing to return to reading mode.",
+  editModeName: "Edit mode",
+  editModeDesc: "Choose whether ClickEdit opens notes in Live Preview or source mode.",
+  editModeLive: "Live Preview",
+  editModeSource: "Source mode",
+  cursorName: "Cursor position",
+  cursorDesc: "Choose where the cursor is placed after switching to edit mode. Line end always uses the end of the Markdown line, even when the line is visually wrapped.",
+  cursorLineStart: "Line start",
+  cursorLineEnd: "Line end",
+  cursorClick: "Click position",
+  ignoreCodeName: "Ignore code blocks",
+  ignoreCodeDesc: "Do not enter edit mode when double-clicking inline code or code blocks.",
+  ignoreInteractiveName: "Ignore interactive elements",
+  ignoreInteractiveDesc: "Do not enter edit mode when double-clicking buttons, inputs, fold controls, or similar UI elements.",
+  exitMenuName: "Exit edit mode from context menu",
+  exitMenuDesc: `Add "Exit edit mode" to the top of the editor's right-click menu.`,
+  exitMenuItem: "Exit edit mode"
+};
+var ja = {
+  doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
+  doubleClickDesc: "\u95B2\u89A7\u30E2\u30FC\u30C9\u3067\u30CE\u30FC\u30C8\u3092\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3059\u308B\u3068\u3001\u7DE8\u96C6\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\u3002",
+  tripleClickName: "\u30C8\u30EA\u30D7\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u30BD\u30FC\u30B9\u30E2\u30FC\u30C9",
+  tripleClickDesc: "\u95B2\u89A7\u30E2\u30FC\u30C9\u3067\u30CE\u30FC\u30C8\u3092\u30C8\u30EA\u30D7\u30EB\u30AF\u30EA\u30C3\u30AF\u3059\u308B\u3068\u3001\u76F4\u63A5\u30BD\u30FC\u30B9\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\u3002",
+  escapeName: "Esc\u30AD\u30FC\u3067\u95B2\u89A7\u30E2\u30FC\u30C9\u306B\u623B\u308B",
+  escapeDesc: "\u7DE8\u96C6\u4E2D\u306BEsc\u30AD\u30FC\u3092\u62BC\u3059\u3068\u3001\u95B2\u89A7\u30E2\u30FC\u30C9\u306B\u623B\u308A\u307E\u3059\u3002",
+  editModeName: "\u7DE8\u96C6\u30E2\u30FC\u30C9",
+  editModeDesc: "ClickEdit\u3067\u5207\u308A\u66FF\u3048\u308B\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u3001\u30E9\u30A4\u30D6\u30D7\u30EC\u30D3\u30E5\u30FC\u3068\u30BD\u30FC\u30B9\u30E2\u30FC\u30C9\u304B\u3089\u9078\u629E\u3057\u307E\u3059\u3002",
+  editModeLive: "\u30E9\u30A4\u30D6\u30D7\u30EC\u30D3\u30E5\u30FC",
+  editModeSource: "\u30BD\u30FC\u30B9\u30E2\u30FC\u30C9",
+  cursorName: "\u30AB\u30FC\u30BD\u30EB\u4F4D\u7F6E",
+  cursorDesc: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u305F\u3068\u304D\u306E\u30AB\u30FC\u30BD\u30EB\u4F4D\u7F6E\u3092\u9078\u629E\u3057\u307E\u3059\u3002\u300C\u884C\u672B\u300D\u306F\u6298\u308A\u8FD4\u3057\u8868\u793A\u3055\u308C\u3066\u3044\u308B\u5834\u5408\u3067\u3082\u3001Markdown\u4E0A\u306E\u884C\u306E\u672B\u5C3E\u306B\u79FB\u52D5\u3057\u307E\u3059\u3002",
+  cursorLineStart: "\u884C\u982D",
+  cursorLineEnd: "\u884C\u672B",
+  cursorClick: "\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u4F4D\u7F6E",
+  ignoreCodeName: "\u30B3\u30FC\u30C9\u30D6\u30ED\u30C3\u30AF\u3092\u7121\u8996",
+  ignoreCodeDesc: "\u30A4\u30F3\u30E9\u30A4\u30F3\u30B3\u30FC\u30C9\u3084\u30B3\u30FC\u30C9\u30D6\u30ED\u30C3\u30AF\u3092\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u3068\u304D\u306F\u3001\u7DE8\u96C6\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u307E\u305B\u3093\u3002",
+  ignoreInteractiveName: "\u64CD\u4F5C\u7528\u306E\u8981\u7D20\u3092\u7121\u8996",
+  ignoreInteractiveDesc: "\u30DC\u30BF\u30F3\u3001\u5165\u529B\u6B04\u3001\u6298\u308A\u305F\u305F\u307F\u30DC\u30BF\u30F3\u306A\u3069\u306EUI\u8981\u7D20\u3092\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u3068\u304D\u306F\u3001\u7DE8\u96C6\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u307E\u305B\u3093\u3002",
+  exitMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86",
+  exitMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u5148\u982D\u306B\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002",
+  exitMenuItem: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86"
+};
+var locales = { en, ja };
+function currentLanguage() {
+  const getLanguage2 = obsidian.getLanguage;
+  if (typeof getLanguage2 === "function") {
+    try {
+      return getLanguage2();
+    } catch (e) {
+    }
+  }
+  return window.localStorage.getItem("language") || "en";
+}
+function t() {
+  var _a, _b;
+  const lang = currentLanguage().toLowerCase();
+  return (_b = (_a = locales[lang]) != null ? _a : locales[lang.split("-")[0]]) != null ? _b : en;
+}
+
+// src/settings.ts
+var DEFAULT_SETTINGS = {
+  doubleClickToEdit: true,
+  tripleClickForSource: false,
+  escapeToReading: true,
+  editMode: "live",
+  cursorPosition: "line-end",
+  ignoreCodeBlocks: true,
+  ignoreInteractive: true,
+  exitMenuItem: true
+};
+var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+  display() {
+    const { containerEl } = this;
+    const s = t();
+    const settings = this.plugin.settings;
+    containerEl.empty();
+    const toggle = (name, desc, key) => new import_obsidian.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+      (tg) => tg.setValue(settings[key]).onChange(async (v) => {
+        settings[key] = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
+    toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
+    toggle(s.escapeName, s.escapeDesc, "escapeToReading");
+    new import_obsidian.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+      (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
+        settings.editMode = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+      (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
+        settings.cursorPosition = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    toggle(s.ignoreCodeName, s.ignoreCodeDesc, "ignoreCodeBlocks");
+    toggle(s.ignoreInteractiveName, s.ignoreInteractiveDesc, "ignoreInteractive");
+    toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
+  }
+};
+
+// src/locate.ts
+var WS = /\s/;
+function stripMarkdownLine(src, inCode) {
+  var _a;
+  const out = [];
+  const cols = [];
+  const push = (s, col) => {
+    for (let k = 0; k < s.length; k++) {
+      out.push(s[k]);
+      cols.push(col + k);
+    }
+  };
+  if (inCode) {
+    push(src, 0);
+    return { text: out.join(""), cols };
+  }
+  let i = 0;
+  for (; ; ) {
+    const rest = src.slice(i);
+    let m;
+    if (m = rest.match(/^\s*>\s?/)) {
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^\[![^\]]*\][+-]?\s*/)) {
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^\s{0,3}#{1,6}\s+/)) {
+      i += m[0].length;
+      break;
+    }
+    if (m = rest.match(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?/)) {
+      i += m[0].length;
+      continue;
+    }
+    break;
+  }
+  if (/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(src.slice(i))) {
+    return { text: "", cols: [] };
+  }
+  if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(src.slice(i))) {
+    return { text: "", cols: [] };
+  }
+  while (i < src.length) {
+    const rest = src.slice(i);
+    let m;
+    if (rest[0] === "\\" && rest.length > 1 && /[!-/:-@[-`{-~]/.test(rest[1])) {
+      push(rest[1], i + 1);
+      i += 2;
+      continue;
+    }
+    if ((m = rest.match(/^!\[\[[^\]]*\]\]/)) || (m = rest.match(/^!\[[^\]]*\]\([^)]*\)/))) {
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/)) {
+      if (m[2] !== void 0) {
+        push(m[2], i + 2 + m[1].length + 1);
+      } else {
+        push(m[1], i + 2);
+      }
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^\[\^([^\]]+)\]/)) {
+      push(m[1], i + 2);
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^\[([^\]]*)\]\([^)]*\)/)) {
+      push(m[1], i + 1);
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^<\/?[A-Za-z][^>]*>/)) {
+      i += m[0].length;
+      continue;
+    }
+    if (m = rest.match(/^(\*+|_+|~~|==|`+)/)) {
+      if (m[1][0] === "_" && i > 0 && /\w/.test(src[i - 1]) && /\w/.test((_a = src[i + m[1].length]) != null ? _a : "")) {
+        push(m[1], i);
+      }
+      i += m[1].length;
+      continue;
+    }
+    if (rest[0] === "|") {
+      i += 1;
+      continue;
+    }
+    push(rest[0], i);
+    i += 1;
+  }
+  return { text: out.join(""), cols };
+}
+function buildPlainChars(lines, firstLine) {
+  const result = [];
+  let inCode = false;
+  let fence = "";
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n];
+    const fm = line.match(/^\s*(?:>\s*)*(```+|~~~+)/);
+    if (fm) {
+      if (!inCode) {
+        inCode = true;
+        fence = fm[1];
+        continue;
+      } else if (fm[1][0] === fence[0] && fm[1].length >= fence.length) {
+        inCode = false;
+        continue;
+      }
+    }
+    if (!inCode && /^\s*(---|\$\$)\s*$/.test(line)) continue;
+    const { text, cols } = stripMarkdownLine(line, inCode);
+    for (let k = 0; k < text.length; k++) {
+      if (WS.test(text[k])) continue;
+      result.push({ c: text[k], line: firstLine + n, ch: cols[k] });
+    }
+  }
+  return result;
+}
+function normalize(s) {
+  return s.replace(/\s+/g, "");
+}
+function allIndexes(hay, needle) {
+  const res = [];
+  if (!needle) return res;
+  let p = hay.indexOf(needle);
+  while (p !== -1) {
+    res.push(p);
+    p = hay.indexOf(needle, p + 1);
+  }
+  return res;
+}
+function mapCaret(rendered, caret, source) {
+  if (!rendered.length || !source.length) return -1;
+  caret = Math.max(0, Math.min(caret, rendered.length));
+  if (rendered === source) return caret;
+  const expected = rendered.length > 0 ? caret * source.length / rendered.length : 0;
+  const nearest = (cands) => cands.reduce((best, c) => Math.abs(c - expected) < Math.abs(best - expected) ? c : best, cands[0]);
+  for (const w of [32, 20, 12, 8, 5, 3, 2]) {
+    const before = rendered.slice(Math.max(0, caret - w), caret);
+    const after = rendered.slice(caret, caret + w);
+    if (before && after) {
+      const occ = allIndexes(source, before + after).map((p) => p + before.length);
+      if (occ.length) return nearest(occ);
+    }
+    if (before.length >= Math.min(w, 2)) {
+      const occ = allIndexes(source, before).map((p) => p + before.length);
+      if (occ.length) return nearest(occ);
+    }
+    if (after.length >= Math.min(w, 2)) {
+      const occ = allIndexes(source, after);
+      if (occ.length) return nearest(occ);
+    }
+  }
+  return -1;
+}
+function locateInSection(lines, firstLine, renderedBefore, renderedAll, afterChar = false) {
+  const chars = buildPlainChars(lines, firstLine);
+  if (!chars.length) return null;
+  const source = chars.map((c) => c.c).join("");
+  const rendered = normalize(renderedAll);
+  const caret = normalize(renderedBefore).length;
+  const idx = mapCaret(rendered, caret, source);
+  if (idx < 0) return null;
+  if (idx >= chars.length) {
+    const last = chars[chars.length - 1];
+    return { line: last.line, ch: last.ch + 1 };
+  }
+  const hit = chars[idx];
+  return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
+}
+
+// src/main.ts
+var TRIPLE_CLICK_WAIT = 350;
+var INTERACTIVE_SELECTOR = [
+  "a",
+  "button",
+  "input",
+  "textarea",
+  "select",
+  "option",
+  "label",
+  "summary",
+  "iframe",
+  "video",
+  "audio",
+  "[contenteditable='true']",
+  "[role='button']",
+  ".clickable-icon",
+  ".collapse-indicator",
+  ".heading-collapse-indicator",
+  ".list-collapse-indicator",
+  ".callout-fold",
+  ".task-list-item-checkbox",
+  ".copy-code-button",
+  ".metadata-container",
+  ".frontmatter-container",
+  ".internal-query",
+  ".block-language-dataview",
+  ".footnote-backref"
+].join(",");
+var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
+var ClickEditPlugin = class extends import_obsidian2.Plugin {
+  constructor() {
+    super(...arguments);
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.pendingTimer = null;
+    this.pendingClick = null;
+  }
+  async onload() {
+    await this.loadSettings();
+    this.addSettingTab(new ClickEditSettingTab(this.app, this));
+    this.registerDocument(document);
+    this.registerEvent(
+      this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
+    );
+    this.registerEvent(
+      this.app.workspace.on("editor-menu", (menu, _editor, info) => {
+        if (!this.settings.exitMenuItem) return;
+        if (!(info instanceof import_obsidian2.MarkdownView) || info.getMode() !== "source") return;
+        this.addExitMenuItem(menu, info);
+      })
+    );
+  }
+  onunload() {
+    this.clearPending();
+  }
+  async loadSettings() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  }
+  async saveSettings() {
+    await this.saveData(this.settings);
+  }
+  registerDocument(doc) {
+    this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
+    this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt));
+  }
+  // ------------------------------------------------------------------
+  // 閲覧モード → 編集モード
+  // ------------------------------------------------------------------
+  onClick(evt) {
+    var _a;
+    if (evt.button !== 0 || evt.detail < 2) return;
+    if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+    const s = this.settings;
+    if (!s.doubleClickToEdit && !s.tripleClickForSource) return;
+    const target = evt.target;
+    if (!target || typeof target.closest !== "function") return;
+    const view = this.findPreviewView(target);
+    if (!view) {
+      this.clearPending();
+      return;
+    }
+    if (s.ignoreInteractive && target.closest(INTERACTIVE_SELECTOR)) return;
+    if (s.ignoreCodeBlocks && target.closest(CODE_SELECTOR)) return;
+    if (evt.detail === 2) {
+      const click = this.captureClick(view, evt);
+      if (s.tripleClickForSource) {
+        this.clearPending();
+        this.pendingClick = click;
+        this.pendingTimer = window.setTimeout(() => {
+          this.pendingTimer = null;
+          this.pendingClick = null;
+          if (s.doubleClickToEdit) void this.enterEdit(view, click, s.editMode === "source");
+        }, TRIPLE_CLICK_WAIT);
+      } else {
+        void this.enterEdit(view, click, s.editMode === "source");
+      }
+    } else if (evt.detail === 3 && s.tripleClickForSource) {
+      const click = (_a = this.pendingClick) != null ? _a : this.captureClick(view, evt);
+      this.clearPending();
+      void this.enterEdit(view, click, true);
+    }
+  }
+  clearPending() {
+    if (this.pendingTimer !== null) window.clearTimeout(this.pendingTimer);
+    this.pendingTimer = null;
+    this.pendingClick = null;
+  }
+  /** target を含む、閲覧モードの MarkdownView を探す */
+  findPreviewView(target) {
+    for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+      const view = leaf.view;
+      if (!(view instanceof import_obsidian2.MarkdownView)) continue;
+      if (view.getMode() !== "preview") continue;
+      if (view.previewMode.containerEl.contains(target)) return view;
+    }
+    return null;
+  }
+  /** クリックされた位置を Markdown 上の行・列に変換する */
+  captureClick(view, evt) {
+    var _a;
+    const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
+    const info = { pos: null, exact: false, offsetY };
+    const target = evt.target;
+    try {
+      const renderer = view.previewMode.renderer;
+      const sections = renderer == null ? void 0 : renderer.sections;
+      if (!Array.isArray(sections)) return info;
+      const section = sections.find(
+        (sec) => sec.el && sec.el.contains(target) && typeof sec.lineStart === "number"
+      );
+      if (!section) return info;
+      const allLines = view.data.split("\n");
+      const lineStart = Math.max(0, Math.min(section.lineStart, allLines.length - 1));
+      const lineEnd = Math.max(
+        lineStart,
+        Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, allLines.length - 1)
+      );
+      const lines = allLines.slice(lineStart, lineEnd + 1);
+      const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
+      if (caret && section.el.contains(caret.node)) {
+        const range = target.ownerDocument.createRange();
+        range.setStart(section.el, 0);
+        range.setEnd(caret.node, caret.offset);
+        const pos = locateInSection(
+          lines,
+          lineStart,
+          range.toString(),
+          (_a = section.el.textContent) != null ? _a : "",
+          caret.after
+        );
+        if (pos) {
+          info.pos = pos;
+          info.exact = true;
+          return info;
+        }
+      }
+      const rect = section.el.getBoundingClientRect();
+      const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
+      const n = lineEnd - lineStart + 1;
+      let line = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
+      while (line > lineStart && /^\s*(```|~~~|\$\$)?\s*$/.test(allLines[line])) line--;
+      info.pos = { line, ch: 0 };
+    } catch (e) {
+      console.warn("ClickEdit: failed to locate click position", e);
+    }
+    return info;
+  }
+  /**
+   * 座標にある文字を求める。
+   * offset はクリックした文字の直前、after は文字の右半分をクリックしたかどうか。
+   */
+  caretFromPoint(doc, x, y) {
+    let node = null;
+    let offset = 0;
+    const d = doc;
+    if (typeof d.caretRangeFromPoint === "function") {
+      const r = d.caretRangeFromPoint(x, y);
+      if (r) {
+        node = r.startContainer;
+        offset = r.startOffset;
+      }
+    } else if (typeof d.caretPositionFromPoint === "function") {
+      const p = d.caretPositionFromPoint(x, y);
+      if (p) {
+        node = p.offsetNode;
+        offset = p.offset;
+      }
+    }
+    if (!node) return null;
+    if (node.nodeType !== Node.TEXT_NODE) return { node, offset, after: false };
+    const len = node.length;
+    const range = doc.createRange();
+    for (const i of [offset, offset - 1]) {
+      if (i < 0 || i >= len) continue;
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      for (const rect of Array.from(range.getClientRects())) {
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          return { node, offset: i, after: x > rect.left + rect.width / 2 };
+        }
+      }
+    }
+    if (offset >= len && len > 0) return { node, offset: len - 1, after: true };
+    return { node, offset, after: false };
+  }
+  /** 編集モードに切り替え、カーソルとスクロール位置を反映する */
+  async enterEdit(view, click, source) {
+    var _a, _b;
+    if (view.getMode() !== "preview") return;
+    (_a = view.containerEl.ownerDocument.getSelection()) == null ? void 0 : _a.removeAllRanges();
+    const leaf = view.leaf;
+    const vs = leaf.getViewState();
+    await leaf.setViewState(
+      { ...vs, state: { ...(_b = vs.state) != null ? _b : {}, mode: "source", source } },
+      { history: false }
+    );
+    if (leaf.view !== view || view.getMode() !== "source") return;
+    this.placeCursor(view, click);
+  }
+  placeCursor(view, click) {
+    const editor = view.editor;
+    const pos = click.pos;
+    if (!pos) {
+      editor.focus();
+      return;
+    }
+    const compute = () => {
+      const line = Math.max(0, Math.min(pos.line, editor.lineCount() - 1));
+      const len = editor.getLine(line).length;
+      let ch;
+      switch (this.settings.cursorPosition) {
+        case "line-start":
+          ch = 0;
+          break;
+        case "click":
+          ch = click.exact ? Math.min(pos.ch, len) : len;
+          break;
+        case "line-end":
+        default:
+          ch = len;
+      }
+      const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
+      return { line, ch, anchorCh };
+    };
+    const apply = () => {
+      const { line, ch, anchorCh } = compute();
+      const cm = editor.cm;
+      if (cm && cm.state && cm.state.doc.lines > line) {
+        const lineInfo = cm.state.doc.line(line + 1);
+        const head = lineInfo.from + ch;
+        const scrollPos = lineInfo.from + anchorCh;
+        const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
+        cm.dispatch({
+          selection: { anchor: head },
+          effects: import_view.EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin })
+        });
+        cm.focus();
+        cm.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+        return cm.state.selection.main.head === head;
+      }
+      editor.setCursor({ line, ch });
+      editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
+      editor.focus();
+      const cur = editor.getCursor();
+      return cur.line === line && cur.ch === ch;
+    };
+    apply();
+    window.requestAnimationFrame(() => {
+      if (view.getMode() !== "source") return;
+      apply();
+      window.setTimeout(() => {
+        if (view.getMode() !== "source") return;
+        const { line, ch } = compute();
+        const cur = editor.getCursor();
+        if (cur.line !== line || cur.ch !== ch) apply();
+      }, 60);
+    });
+  }
+  /** ビュー上端からエディタのスクロール領域上端までの距離 */
+  scrollerOffset(view, cm) {
+    return cm.scrollDOM.getBoundingClientRect().top - view.contentEl.getBoundingClientRect().top;
+  }
+  // ------------------------------------------------------------------
+  // 編集モード → 閲覧モード
+  // ------------------------------------------------------------------
+  onKeyDown(evt) {
+    var _a, _b;
+    if (!this.settings.escapeToReading) return;
+    if (evt.key !== "Escape" || evt.defaultPrevented) return;
+    if (evt.isComposing || evt.keyCode === 229) return;
+    if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian2.MarkdownView);
+    if (!view || view.getMode() !== "source") return;
+    const target = evt.target;
+    if (!target || !view.contentEl.contains(target)) return;
+    if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return;
+    if (view.containerEl.ownerDocument.querySelector(".suggestion-container, .modal-container")) return;
+    evt.preventDefault();
+    void this.exitEdit(view);
+  }
+  async exitEdit(view) {
+    var _a;
+    if (view.getMode() !== "source") return;
+    const leaf = view.leaf;
+    const vs = leaf.getViewState();
+    await leaf.setViewState(
+      { ...vs, state: { ...(_a = vs.state) != null ? _a : {}, mode: "preview" } },
+      { history: false }
+    );
+  }
+  // ------------------------------------------------------------------
+  // 右クリックメニュー
+  // ------------------------------------------------------------------
+  addExitMenuItem(menu, view) {
+    let added = null;
+    menu.addItem((item2) => {
+      added = item2;
+      item2.setTitle(t().exitMenuItem).setIcon("book-open").setSection("clickedit").onClick(() => void this.exitEdit(view));
+    });
+    if (!added) return;
+    const item = added;
+    const m = menu;
+    if (Array.isArray(m.items)) {
+      const i = m.items.indexOf(item);
+      if (i > 0) {
+        m.items.splice(i, 1);
+        m.items.unshift(item);
+      }
+    }
+    if (Array.isArray(m.sections) && !m.sections.includes("clickedit")) {
+      m.sections.unshift("clickedit");
+    }
+    window.setTimeout(() => {
+      const dom = item.dom;
+      const parent = dom == null ? void 0 : dom.parentElement;
+      if (!dom || !parent) return;
+      if (parent.firstElementChild !== dom) parent.insertBefore(dom, parent.firstElementChild);
+      const next = dom.nextElementSibling;
+      if (next && !next.classList.contains("menu-separator")) {
+        const sep = dom.ownerDocument.createElement("div");
+        sep.className = "menu-separator";
+        parent.insertBefore(sep, next);
+      }
+      const last = parent.lastElementChild;
+      if (last && last !== dom && last.classList.contains("menu-separator")) last.remove();
+    }, 0);
+  }
+};

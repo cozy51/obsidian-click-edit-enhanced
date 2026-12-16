@@ -43,3 +43,13 @@ npm test
 ```
 
 `main.js`・`manifest.json` を Vault の `.obsidian/plugins/clickedit-enhanced/` に配置して有効化してください。
+
+## インストール
+
+### 手動
+1. このリポジトリの `main.js` と `manifest.json` をダウンロードします（[Releases](https://github.com/cozy51/obsidian-click-edit-enhanced/releases) からも取得できます）
+2. Vault の `.obsidian/plugins/clickedit-enhanced/` フォルダに 2 つのファイルを置きます
+3. Obsidian を再起動するか、コミュニティプラグインの一覧を再読み込みして有効化します
+
+### BRAT
+「Add Beta plugin」に `cozy51/obsidian-click-edit-enhanced` を指定します。
