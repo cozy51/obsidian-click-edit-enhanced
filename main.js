@@ -62,7 +62,10 @@ var en = {
   ignoreInteractiveDesc: "Do not enter edit mode when double-clicking buttons, inputs, fold controls, or similar UI elements.",
   exitMenuName: "Exit edit mode from context menu",
   exitMenuDesc: `Add "Exit edit mode" to the top of the editor's right-click menu.`,
-  exitMenuItem: "Exit edit mode"
+  exitMenuItem: "Exit edit mode",
+  deleteLineMenuName: "Delete line from context menu",
+  deleteLineMenuDesc: `Add "Delete line" below "Exit edit mode" in the editor's right-click menu. Works the same as Ctrl+Shift+K.`,
+  deleteLineMenuItem: "Delete line"
 };
 var ja = {
   doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
@@ -86,7 +89,10 @@ var ja = {
   ignoreInteractiveDesc: "\u30DC\u30BF\u30F3\u3001\u5165\u529B\u6B04\u3001\u6298\u308A\u305F\u305F\u307F\u30DC\u30BF\u30F3\u306A\u3069\u306EUI\u8981\u7D20\u3092\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u3068\u304D\u306F\u3001\u7DE8\u96C6\u30E2\u30FC\u30C9\u306B\u5207\u308A\u66FF\u3048\u307E\u305B\u3093\u3002",
   exitMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86",
   exitMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u5148\u982D\u306B\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002",
-  exitMenuItem: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86"
+  exitMenuItem: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86",
+  deleteLineMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u884C\u3092\u524A\u9664",
+  deleteLineMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u306E\u4E0B\u306B\u300C\u884C\u3092\u524A\u9664\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002Ctrl+Shift+K \u3068\u540C\u3058\u52D5\u4F5C\u3067\u3059\u3002",
+  deleteLineMenuItem: "\u884C\u3092\u524A\u9664"
 };
 var locales = { en, ja };
 function currentLanguage() {
@@ -114,7 +120,8 @@ var DEFAULT_SETTINGS = {
   cursorPosition: "line-end",
   ignoreCodeBlocks: true,
   ignoreInteractive: true,
-  exitMenuItem: true
+  exitMenuItem: true,
+  deleteLineMenuItem: true
 };
 var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
   constructor(app, plugin) {
@@ -150,6 +157,7 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     toggle(s.ignoreCodeName, s.ignoreCodeDesc, "ignoreCodeBlocks");
     toggle(s.ignoreInteractiveName, s.ignoreInteractiveDesc, "ignoreInteractive");
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
+    toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
   }
 };
 
@@ -462,10 +470,10 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
     this.registerEvent(
-      this.app.workspace.on("editor-menu", (menu, _editor, info) => {
-        if (!this.settings.exitMenuItem) return;
+      this.app.workspace.on("editor-menu", (menu, editor, info) => {
+        if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
         if (!(info instanceof import_obsidian2.MarkdownView) || info.getMode() !== "source") return;
-        this.addExitMenuItem(menu, info);
+        this.addTopMenuItems(menu, editor, info);
       })
     );
   }
@@ -765,38 +773,87 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
   // ------------------------------------------------------------------
   // 右クリックメニュー
   // ------------------------------------------------------------------
-  addExitMenuItem(menu, view) {
-    let added = null;
-    menu.addItem((item2) => {
-      added = item2;
-      item2.setTitle(t().exitMenuItem).setIcon("book-open").setSection("clickedit").onClick(() => void this.exitEdit(view));
-    });
-    if (!added) return;
-    const item = added;
+  /** 右クリックメニューの先頭に「編集モードを終了」「行を削除」を追加する */
+  addTopMenuItems(menu, editor, view) {
+    const s = t();
+    const items = [];
+    if (this.settings.exitMenuItem) {
+      menu.addItem((item) => {
+        items.push(item);
+        item.setTitle(s.exitMenuItem).setIcon("book-open").setSection("clickedit").onClick(() => void this.exitEdit(view));
+      });
+    }
+    if (this.settings.deleteLineMenuItem) {
+      menu.addItem((item) => {
+        items.push(item);
+        item.setTitle(s.deleteLineMenuItem).setIcon("trash-2").setSection("clickedit").onClick(() => this.deleteLines(editor));
+      });
+    }
+    if (!items.length) return;
     const m = menu;
     if (Array.isArray(m.items)) {
-      const i = m.items.indexOf(item);
-      if (i > 0) {
-        m.items.splice(i, 1);
-        m.items.unshift(item);
+      const list = m.items;
+      for (const item of items) {
+        const i = list.indexOf(item);
+        if (i >= 0) list.splice(i, 1);
       }
+      list.unshift(...items);
     }
     if (Array.isArray(m.sections) && !m.sections.includes("clickedit")) {
       m.sections.unshift("clickedit");
     }
     window.setTimeout(() => {
-      const dom = item.dom;
-      const parent = dom == null ? void 0 : dom.parentElement;
-      if (!dom || !parent) return;
-      if (parent.firstElementChild !== dom) parent.insertBefore(dom, parent.firstElementChild);
-      const next = dom.nextElementSibling;
+      const doms = items.map((item) => item.dom).filter((d) => !!d && !!d.parentElement);
+      if (!doms.length) return;
+      const parent = doms[0].parentElement;
+      let ref = parent.firstElementChild;
+      for (const d of doms) {
+        if (d !== ref) parent.insertBefore(d, ref);
+        ref = d.nextElementSibling;
+      }
+      const lastDom = doms[doms.length - 1];
+      const next = lastDom.nextElementSibling;
       if (next && !next.classList.contains("menu-separator")) {
-        const sep = dom.ownerDocument.createElement("div");
+        const sep = lastDom.ownerDocument.createElement("div");
         sep.className = "menu-separator";
         parent.insertBefore(sep, next);
       }
+      for (let i = 0; i < doms.length - 1; i++) {
+        const between = doms[i].nextElementSibling;
+        if (between && between !== doms[i + 1] && between.classList.contains("menu-separator")) between.remove();
+      }
       const last = parent.lastElementChild;
-      if (last && last !== dom && last.classList.contains("menu-separator")) last.remove();
+      if (last && !doms.includes(last) && last.classList.contains("menu-separator")) last.remove();
     }, 0);
+  }
+  /**
+   * カーソル（または選択範囲）がある行を削除する。
+   * Ctrl+Shift+K と同じ Obsidian のコマンドを実行し、無ければ自前で削除する。
+   */
+  deleteLines(editor) {
+    var _a;
+    const commands = this.app.commands;
+    if ((_a = commands == null ? void 0 : commands.executeCommandById) == null ? void 0 : _a.call(commands, "editor:delete-paragraph")) return;
+    const sels = editor.listSelections();
+    const ranges = sels.map((sel) => {
+      const a = Math.min(sel.anchor.line, sel.head.line);
+      const b = Math.max(sel.anchor.line, sel.head.line);
+      return { from: a, to: b };
+    }).sort((x, y) => y.from - x.from);
+    const last = editor.lastLine();
+    for (const { from, to } of ranges) {
+      if (to < last) {
+        editor.replaceRange("", { line: from, ch: 0 }, { line: to + 1, ch: 0 });
+      } else if (from > 0) {
+        editor.replaceRange(
+          "",
+          { line: from - 1, ch: editor.getLine(from - 1).length },
+          { line: to, ch: editor.getLine(to).length }
+        );
+      } else {
+        editor.replaceRange("", { line: 0, ch: 0 }, { line: to, ch: editor.getLine(to).length });
+      }
+    }
+    editor.focus();
   }
 };

@@ -28,6 +28,10 @@ const en = {
 	exitMenuName: "Exit edit mode from context menu",
 	exitMenuDesc: "Add \"Exit edit mode\" to the top of the editor's right-click menu.",
 	exitMenuItem: "Exit edit mode",
+	deleteLineMenuName: "Delete line from context menu",
+	deleteLineMenuDesc:
+		"Add \"Delete line\" below \"Exit edit mode\" in the editor's right-click menu. Works the same as Ctrl+Shift+K.",
+	deleteLineMenuItem: "Delete line",
 };
 
 export type Strings = typeof en;
@@ -57,6 +61,10 @@ const ja: Strings = {
 	exitMenuName: "右クリックメニューで編集モードを終了",
 	exitMenuDesc: "エディタの右クリックメニューの先頭に「編集モードを終了」を追加します。",
 	exitMenuItem: "編集モードを終了",
+	deleteLineMenuName: "右クリックメニューで行を削除",
+	deleteLineMenuDesc:
+		"エディタの右クリックメニューの「編集モードを終了」の下に「行を削除」を追加します。Ctrl+Shift+K と同じ動作です。",
+	deleteLineMenuItem: "行を削除",
 };
 
 const locales: Record<string, Strings> = { en, ja };

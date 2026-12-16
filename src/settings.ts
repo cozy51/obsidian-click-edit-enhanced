@@ -14,6 +14,7 @@ export interface ClickEditSettings {
 	ignoreCodeBlocks: boolean;
 	ignoreInteractive: boolean;
 	exitMenuItem: boolean;
+	deleteLineMenuItem: boolean;
 }
 
 export const DEFAULT_SETTINGS: ClickEditSettings = {
@@ -25,6 +26,7 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	ignoreCodeBlocks: true,
 	ignoreInteractive: true,
 	exitMenuItem: true,
+	deleteLineMenuItem: true,
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -38,7 +40,7 @@ export class ClickEditSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		containerEl.empty();
 
-		const toggle = (name: string, desc: string, key: "doubleClickToEdit" | "tripleClickForSource" | "escapeToReading" | "ignoreCodeBlocks" | "ignoreInteractive" | "exitMenuItem") =>
+		const toggle = (name: string, desc: string, key: "doubleClickToEdit" | "tripleClickForSource" | "escapeToReading" | "ignoreCodeBlocks" | "ignoreInteractive" | "exitMenuItem" | "deleteLineMenuItem") =>
 			new Setting(containerEl)
 				.setName(name)
 				.setDesc(desc)
@@ -85,5 +87,6 @@ export class ClickEditSettingTab extends PluginSettingTab {
 		toggle(s.ignoreCodeName, s.ignoreCodeDesc, "ignoreCodeBlocks");
 		toggle(s.ignoreInteractiveName, s.ignoreInteractiveDesc, "ignoreInteractive");
 		toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
+		toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
 	}
 }
