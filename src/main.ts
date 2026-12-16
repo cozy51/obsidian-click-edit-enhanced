@@ -1,4 +1,4 @@
-import { MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
+import { MarkdownPostProcessorContext, MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./settings";
 import { locateNear, nearestContentLine, SourcePos } from "./locate";
@@ -60,10 +60,17 @@ export default class ClickEditPlugin extends Plugin {
 
 	private pendingTimer: number | null = null;
 	private pendingClick: ClickInfo | null = null;
+	/** 閲覧モードの各セクション要素と、その描画コンテキスト（行番号の取得に使う） */
+	private sectionContexts = new WeakMap<HTMLElement, MarkdownPostProcessorContext>();
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.addSettingTab(new ClickEditSettingTab(this.app, this));
+
+		// 閲覧モードの各セクションについて、公開 API getSectionInfo で行番号を取得できるよう記録する
+		this.registerMarkdownPostProcessor((el, ctx) => {
+			this.sectionContexts.set(el, ctx);
+		});
 
 		this.registerDocument(document);
 		this.registerEvent(
@@ -165,22 +172,14 @@ export default class ClickEditPlugin extends Plugin {
 		const target = evt.target as HTMLElement;
 
 		try {
-			const renderer = (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } })
-				.renderer;
-			const sections = renderer?.sections;
-			if (!Array.isArray(sections)) return info;
-			const section = sections.find(
-				(sec) => sec.el && sec.el.contains(target) && typeof sec.lineStart === "number"
-			);
-			if (!section) return info;
-
-			const allLines = view.data.split("\n");
+			const found = this.findSection(view, target);
+			if (!found) return info;
+			const { el: sectionEl, text } = found;
+			const allLines = text.split("\n");
 			const last = allLines.length - 1;
-			const lineStart = Math.max(0, Math.min(section.lineStart, last));
-			const lineEnd = Math.max(
-				lineStart,
-				Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, last)
-			);
+			const lineStart = Math.max(0, Math.min(found.lineStart, last));
+			const lineEnd = Math.max(lineStart, Math.min(found.lineEnd, last));
+			const section = { el: sectionEl };
 
 			// 1. クリックした文字から、文字単位で特定する
 			const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
@@ -197,7 +196,7 @@ export default class ClickEditPlugin extends Plugin {
 					caret.after
 				);
 				if (pos) {
-					console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> cursor", pos);
+					console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> cursor", pos);
 					info.pos = pos;
 					info.exact = true;
 					return info;
@@ -210,11 +209,44 @@ export default class ClickEditPlugin extends Plugin {
 			const n = lineEnd - lineStart + 1;
 			const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
 			info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
-			console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
+			console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
 		} catch (e) {
 			console.warn("ClickEdit: failed to locate click position", e);
 		}
 		return info;
+	}
+
+	/**
+	 * クリックした要素を含む閲覧モードのセクションと、その行範囲を求める。
+	 * 公開 API（MarkdownPostProcessorContext.getSectionInfo）を優先し、
+	 * 取得できない場合のみ内部の renderer.sections を使う。
+	 */
+	private findSection(
+		view: MarkdownView,
+		target: HTMLElement
+	): { el: HTMLElement; lineStart: number; lineEnd: number; text: string; source: string } | null {
+		const container = view.previewMode.containerEl;
+		for (let n: HTMLElement | null = target; n && n !== container; n = n.parentElement) {
+			const ctx = this.sectionContexts.get(n);
+			if (!ctx) continue;
+			const sec = ctx.getSectionInfo(n);
+			if (sec) {
+				return { el: n, lineStart: sec.lineStart, lineEnd: sec.lineEnd, text: sec.text, source: "sectionInfo" };
+			}
+		}
+
+		const renderer = (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } }).renderer;
+		const sections = renderer?.sections;
+		if (!Array.isArray(sections)) return null;
+		const sec = sections.find((x) => x.el && x.el.contains(target) && typeof x.lineStart === "number");
+		if (!sec) return null;
+		return {
+			el: sec.el,
+			lineStart: sec.lineStart,
+			lineEnd: typeof sec.lineEnd === "number" ? sec.lineEnd : sec.lineStart,
+			text: view.data,
+			source: "renderer",
+		};
 	}
 
 	/**
@@ -264,88 +296,111 @@ export default class ClickEditPlugin extends Plugin {
 		return { node, offset, after: false };
 	}
 
+	/** クリック情報と設定から、カーソルを置く位置を求める */
+	private targetCursor(lines: string[], click: ClickInfo): { line: number; ch: number; anchorCh: number } | null {
+		const pos = click.pos;
+		if (!pos || !lines.length) return null;
+		const line = Math.max(0, Math.min(pos.line, lines.length - 1));
+		const len = lines[line].length;
+		let ch: number;
+		switch (this.settings.cursorPosition) {
+			case "line-start":
+				ch = 0;
+				break;
+			case "click":
+				ch = click.exact ? Math.min(pos.ch, len) : len;
+				break;
+			case "line-end":
+			default:
+				// 折り返し表示に関係なく、Markdown 上の論理的な行末
+				ch = len;
+		}
+		// スクロールの基準は「クリックした文字」。クリックした行が同じ高さに来るようにする
+		const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
+		return { line, ch, anchorCh };
+	}
+
 	/** 編集モードに切り替え、カーソルとスクロール位置を反映する */
 	private async enterEdit(view: MarkdownView, click: ClickInfo, source: boolean): Promise<void> {
 		if (view.getMode() !== "preview") return;
 		// 閲覧モードでのダブルクリックによる単語選択を解除
 		view.containerEl.ownerDocument.getSelection()?.removeAllRanges();
 
+		const target = this.targetCursor(view.data.split("\n"), click);
 		const leaf = view.leaf;
 		const vs = leaf.getViewState();
-		await leaf.setViewState(
-			{ ...vs, state: { ...(vs.state ?? {}), mode: "source", source } },
-			{ history: false } as never
-		);
+		// 2 番目の引数（一時状態）でカーソル位置を渡し、
+		// Obsidian が前回のカーソル位置を復元するのではなく、この位置を使うようにする
+		const eState = target
+			? { cursor: { from: { line: target.line, ch: target.ch }, to: { line: target.line, ch: target.ch } } }
+			: undefined;
+		await leaf.setViewState({ ...vs, state: { ...(vs.state ?? {}), mode: "source", source } }, eState);
 		if (leaf.view !== view || view.getMode() !== "source") return;
 		this.placeCursor(view, click);
 	}
 
 	private placeCursor(view: MarkdownView, click: ClickInfo): void {
 		const editor = view.editor;
-		const pos = click.pos;
-		if (!pos) {
+		const lineCount = () => editor.lineCount();
+		const compute = () => {
+			const lines: string[] = [];
+			for (let i = 0; i < lineCount(); i++) lines.push(editor.getLine(i));
+			return this.targetCursor(lines, click);
+		};
+		const target = compute();
+		if (!target) {
 			editor.focus();
 			return;
 		}
+		const { line, ch, anchorCh } = target;
 
-		const compute = () => {
-			const line = Math.max(0, Math.min(pos.line, editor.lineCount() - 1));
-			const len = editor.getLine(line).length;
-			let ch: number;
-			switch (this.settings.cursorPosition) {
-				case "line-start":
-					ch = 0;
-					break;
-				case "click":
-					ch = click.exact ? Math.min(pos.ch, len) : len;
-					break;
-				case "line-end":
-				default:
-					// 折り返し表示に関係なく、Markdown 上の論理的な行末
-					ch = len;
-			}
-			// スクロールの基準は「クリックした文字」。クリックした行が同じ高さに来るようにする
-			const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
-			return { line, ch, anchorCh };
-		};
-
-		const apply = (): boolean => {
-			const { line, ch, anchorCh } = compute();
+		const apply = (scroll: boolean): void => {
 			const cm = (editor as unknown as { cm?: EditorView }).cm;
 			if (cm && cm.state && cm.state.doc.lines > line) {
 				const lineInfo = cm.state.doc.line(line + 1);
-				const head = lineInfo.from + ch;
-				const scrollPos = lineInfo.from + anchorCh;
+				const head = lineInfo.from + Math.min(ch, lineInfo.length);
+				const scrollPos = lineInfo.from + Math.min(anchorCh, lineInfo.length);
 				const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
 				cm.dispatch({
 					selection: { anchor: head },
-					effects: EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }),
+					effects: scroll ? EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }) : [],
 				});
-				cm.focus();
+				if (!cm.hasFocus) cm.focus();
 				// カーソルが画面外になる場合（長い折り返し行の行末など）は最小限スクロール
-				cm.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
-				return cm.state.selection.main.head === head;
+				if (scroll) cm.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+				return;
 			}
 			editor.setCursor({ line, ch });
-			editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
+			if (scroll) editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
 			editor.focus();
+		};
+		const isPlaced = () => {
 			const cur = editor.getCursor();
 			return cur.line === line && cur.ch === ch;
 		};
 
-		apply();
-		// モード切り替え直後は Obsidian がスクロール・カーソルを復元することがあるため、
-		// 描画後にもう一度反映して確実にする
-		window.requestAnimationFrame(() => {
-			if (view.getMode() !== "source") return;
-			apply();
-			window.setTimeout(() => {
-				if (view.getMode() !== "source") return;
-				const { line, ch } = compute();
-				const cur = editor.getCursor();
-				if (cur.line !== line || cur.ch !== ch) apply();
-			}, 60);
-		});
+		apply(true);
+
+		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を
+		// 遅れて復元することがある。ユーザーが操作するまでの短い間、位置を監視して確実に反映する。
+		const doc = view.containerEl.ownerDocument;
+		let done = false;
+		const stop = () => {
+			done = true;
+			doc.removeEventListener("keydown", stop, true);
+			doc.removeEventListener("mousedown", stop, true);
+		};
+		doc.addEventListener("keydown", stop, true);
+		doc.addEventListener("mousedown", stop, true);
+
+		const check = () => {
+			if (done) return;
+			if (view.getMode() !== "source") return stop();
+			if (!isPlaced()) apply(true);
+		};
+		window.requestAnimationFrame(check);
+		for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);
+		window.setTimeout(stop, 650);
 	}
 
 	/** ビュー上端からエディタのスクロール領域上端までの距離 */
@@ -381,10 +436,7 @@ export default class ClickEditPlugin extends Plugin {
 		if (view.getMode() !== "source") return;
 		const leaf = view.leaf;
 		const vs = leaf.getViewState();
-		await leaf.setViewState(
-			{ ...vs, state: { ...(vs.state ?? {}), mode: "preview" } },
-			{ history: false } as never
-		);
+		await leaf.setViewState({ ...vs, state: { ...(vs.state ?? {}), mode: "preview" } });
 	}
 
 	// ------------------------------------------------------------------
