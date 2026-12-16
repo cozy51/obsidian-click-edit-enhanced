@@ -1,7 +1,8 @@
 import { MarkdownPostProcessorContext, MarkdownView, Menu, MenuItem, Plugin } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./settings";
-import { locateNear, nearestContentLine, SourcePos } from "./locate";
+import { locateNear, SourcePos } from "./locate";
+import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -12,13 +13,6 @@ interface ClickInfo {
 	exact: boolean;
 	/** クリック位置の、ビュー上端からの Y 座標（スクロール維持用） */
 	offsetY: number;
-}
-
-/** 閲覧モードの描画セクション（Obsidian の非公開 API） */
-interface PreviewSection {
-	el: HTMLElement;
-	lineStart: number;
-	lineEnd: number;
 }
 
 /** トリプルクリック判定のためにダブルクリック動作を保留する時間 (ms) */
@@ -70,6 +64,16 @@ export default class ClickEditPlugin extends Plugin {
 		// 閲覧モードの各セクションについて、公開 API getSectionInfo で行番号を取得できるよう記録する
 		this.registerMarkdownPostProcessor((el, ctx) => {
 			this.sectionContexts.set(el, ctx);
+		});
+
+		// プラグイン読み込み前に描画済みの閲覧モードは行情報が取れないため、描画し直す
+		this.app.workspace.onLayoutReady(() => {
+			this.app.workspace.iterateAllLeaves((leaf) => {
+				const view = leaf.view;
+				if (view instanceof MarkdownView && view.getMode() === "preview") {
+					view.previewMode.rerender(true);
+				}
+			});
 		});
 
 		this.registerDocument(document);
@@ -165,7 +169,13 @@ export default class ClickEditPlugin extends Plugin {
 		return null;
 	}
 
-	/** クリックされた位置を Markdown 上の行・列に変換する */
+	/**
+	 * クリックされた位置を Markdown 上の行・列に変換する。
+	 *
+	 * 行は公開 API getSectionInfo で得たブロックの先頭行と、リスト項目の data-line
+	 * （リスト先頭からの行オフセット）から決める。列は、その行範囲の中だけで
+	 * 描画テキストとソースを照合して求める。
+	 */
 	private captureClick(view: MarkdownView, evt: MouseEvent): ClickInfo {
 		const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
 		const info: ClickInfo = { pos: null, exact: false, offsetY };
@@ -173,43 +183,44 @@ export default class ClickEditPlugin extends Plugin {
 
 		try {
 			const found = this.findSection(view, target);
-			if (!found) return info;
-			const { el: sectionEl, text } = found;
-			const allLines = text.split("\n");
+			if (!found) {
+				console.debug("ClickEdit: section info not found");
+				return info;
+			}
+			const { el: sectionEl } = found;
+			const allLines = found.text.split("\n");
 			const last = allLines.length - 1;
-			const lineStart = Math.max(0, Math.min(found.lineStart, last));
-			const lineEnd = Math.max(lineStart, Math.min(found.lineEnd, last));
-			const section = { el: sectionEl };
+			const clamp = (n: number) => Math.max(0, Math.min(n, last));
+			const sectionStart = clamp(found.lineStart);
+			const sectionEnd = Math.max(sectionStart, clamp(found.lineEnd));
 
-			// 1. クリックした文字から、文字単位で特定する
+			const { rangeStart, rangeEnd, textRoot } = itemRange(sectionEl, target, sectionStart, sectionEnd);
+
+			// まずは行だけ確定させておく（列が求まらなくても行は正しい）
+			info.pos = { line: rangeStart, ch: 0 };
+
 			const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
-			if (caret && section.el.contains(caret.node)) {
-				const range = target.ownerDocument.createRange();
-				range.setStart(section.el, 0);
-				range.setEnd(caret.node, caret.offset);
-				const pos = locateNear(
-					allLines,
-					lineStart,
-					lineEnd,
-					range.toString(),
-					section.el.textContent ?? "",
-					caret.after
-				);
-				if (pos) {
-					console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> cursor", pos);
+			if (caret && textRoot.contains(caret.node)) {
+				const { before, all } = renderedText(textRoot, caret.node, caret.offset);
+				const pos = locateNear(allLines, rangeStart, rangeEnd, before, all, caret.after, 0);
+				if (pos && pos.line >= rangeStart && pos.line <= rangeEnd) {
 					info.pos = pos;
 					info.exact = true;
-					return info;
 				}
 			}
-
-			// 2. 特定できない場合は、セクション内の縦位置から行を推定する（空行は避ける）
-			const rect = section.el.getBoundingClientRect();
-			const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
-			const n = lineEnd - lineStart + 1;
-			const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
-			info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
-			console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
+			console.debug(
+				"ClickEdit: section",
+				sectionStart,
+				"-",
+				sectionEnd,
+				"range",
+				rangeStart,
+				"-",
+				rangeEnd,
+				"-> cursor",
+				info.pos,
+				info.exact ? "(exact)" : "(line only)"
+			);
 		} catch (e) {
 			console.warn("ClickEdit: failed to locate click position", e);
 		}
@@ -217,36 +228,26 @@ export default class ClickEditPlugin extends Plugin {
 	}
 
 	/**
-	 * クリックした要素を含む閲覧モードのセクションと、その行範囲を求める。
-	 * 公開 API（MarkdownPostProcessorContext.getSectionInfo）を優先し、
-	 * 取得できない場合のみ内部の renderer.sections を使う。
+	 * クリックした要素を含む閲覧モードのセクションと、その行範囲を
+	 * 公開 API（MarkdownPostProcessorContext.getSectionInfo）で求める。
 	 */
 	private findSection(
 		view: MarkdownView,
 		target: HTMLElement
-	): { el: HTMLElement; lineStart: number; lineEnd: number; text: string; source: string } | null {
+	): { el: HTMLElement; lineStart: number; lineEnd: number; text: string } | null {
 		const container = view.previewMode.containerEl;
+		const path = view.file?.path;
 		for (let n: HTMLElement | null = target; n && n !== container; n = n.parentElement) {
 			const ctx = this.sectionContexts.get(n);
 			if (!ctx) continue;
+			// 埋め込みノートの中のブロックは、表示中のノートの行ではないので飛ばす
+			if (path && ctx.sourcePath !== path) continue;
 			const sec = ctx.getSectionInfo(n);
-			if (sec) {
-				return { el: n, lineStart: sec.lineStart, lineEnd: sec.lineEnd, text: sec.text, source: "sectionInfo" };
-			}
+			if (!sec) continue;
+			if (path && sec.text !== view.data) continue;
+			return { el: n, lineStart: sec.lineStart, lineEnd: sec.lineEnd, text: sec.text };
 		}
-
-		const renderer = (view.previewMode as unknown as { renderer?: { sections?: PreviewSection[] } }).renderer;
-		const sections = renderer?.sections;
-		if (!Array.isArray(sections)) return null;
-		const sec = sections.find((x) => x.el && x.el.contains(target) && typeof x.lineStart === "number");
-		if (!sec) return null;
-		return {
-			el: sec.el,
-			lineStart: sec.lineStart,
-			lineEnd: typeof sec.lineEnd === "number" ? sec.lineEnd : sec.lineStart,
-			text: view.data,
-			source: "renderer",
-		};
+		return null;
 	}
 
 	/**

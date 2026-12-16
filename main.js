@@ -312,13 +312,13 @@ function mapCaret(rendered, caret, source, expectedPos) {
   return -1;
 }
 var SEARCH_PADDING = 3;
-function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, afterChar = false) {
+function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, afterChar = false, padding = SEARCH_PADDING) {
   if (!allLines.length) return null;
   const last = allLines.length - 1;
   lineStart = Math.max(0, Math.min(lineStart, last));
   lineEnd = Math.max(lineStart, Math.min(lineEnd, last));
-  const from = Math.max(0, lineStart - SEARCH_PADDING);
-  const to = Math.min(last, lineEnd + SEARCH_PADDING);
+  const from = Math.max(0, lineStart - padding);
+  const to = Math.min(last, lineEnd + padding);
   const chars = buildPlainChars(allLines.slice(from, to + 1), from);
   if (!chars.length) return null;
   const source = chars.map((c) => c.c).join("");
@@ -351,16 +351,57 @@ function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, a
   const hit = chars[idx];
   return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
 }
-function isBlankLine(line) {
-  return line === void 0 || /^\s*(```+.*|~~~+.*|\$\$|---)?\s*$/.test(line);
-}
-function nearestContentLine(allLines, lineStart, lineEnd, estimate) {
-  for (let d = 0; d <= lineEnd - lineStart; d++) {
-    for (const l of [estimate + d, estimate - d]) {
-      if (l >= lineStart && l <= lineEnd && !isBlankLine(allLines[l])) return l;
-    }
+
+// src/dom.ts
+function itemRange(sectionEl, target, sectionStart, sectionEnd) {
+  const itemEl = target.closest("[data-line]");
+  if (!itemEl || itemEl === sectionEl || !sectionEl.contains(itemEl)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
   }
-  return estimate;
+  const quote = itemEl.closest(".callout, blockquote");
+  if (quote && sectionEl.contains(quote)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const offset = Number(itemEl.getAttribute("data-line"));
+  if (!Number.isFinite(offset)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const rangeStart = Math.min(sectionStart + offset, sectionEnd);
+  let next = Infinity;
+  sectionEl.querySelectorAll("[data-line]").forEach((el) => {
+    const v = Number(el.getAttribute("data-line"));
+    if (Number.isFinite(v) && v > offset && v < next) next = v;
+  });
+  let rangeEnd = Number.isFinite(next) ? sectionStart + next - 1 : sectionEnd;
+  rangeEnd = Math.max(rangeStart, Math.min(rangeEnd, sectionEnd));
+  return { rangeStart, rangeEnd, textRoot: itemEl };
+}
+function renderedText(root, node, offset) {
+  var _a;
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(
+    root,
+    4
+    /* NodeFilter.SHOW_TEXT */
+  );
+  let before = "";
+  let all = "";
+  let reached = false;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const parent = n.parentElement;
+    if (parent && parent !== root && root.tagName === "LI") {
+      const nested = parent.closest("ul, ol");
+      if (nested && nested !== root && root.contains(nested)) continue;
+    }
+    const text = (_a = n.nodeValue) != null ? _a : "";
+    if (n === node) {
+      before = all + text.slice(0, offset);
+      reached = true;
+    }
+    all += text;
+  }
+  if (!reached) before = all;
+  return { before, all };
 }
 
 // src/main.ts
@@ -407,6 +448,14 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     this.addSettingTab(new ClickEditSettingTab(this.app, this));
     this.registerMarkdownPostProcessor((el, ctx) => {
       this.sectionContexts.set(el, ctx);
+    });
+    this.app.workspace.onLayoutReady(() => {
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const view = leaf.view;
+        if (view instanceof import_obsidian2.MarkdownView && view.getMode() === "preview") {
+          view.previewMode.rerender(true);
+        }
+      });
     });
     this.registerDocument(document);
     this.registerEvent(
@@ -485,79 +534,76 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     }
     return null;
   }
-  /** クリックされた位置を Markdown 上の行・列に変換する */
+  /**
+   * クリックされた位置を Markdown 上の行・列に変換する。
+   *
+   * 行は公開 API getSectionInfo で得たブロックの先頭行と、リスト項目の data-line
+   * （リスト先頭からの行オフセット）から決める。列は、その行範囲の中だけで
+   * 描画テキストとソースを照合して求める。
+   */
   captureClick(view, evt) {
-    var _a;
     const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
     const info = { pos: null, exact: false, offsetY };
     const target = evt.target;
     try {
       const found = this.findSection(view, target);
-      if (!found) return info;
-      const { el: sectionEl, text } = found;
-      const allLines = text.split("\n");
+      if (!found) {
+        console.debug("ClickEdit: section info not found");
+        return info;
+      }
+      const { el: sectionEl } = found;
+      const allLines = found.text.split("\n");
       const last = allLines.length - 1;
-      const lineStart = Math.max(0, Math.min(found.lineStart, last));
-      const lineEnd = Math.max(lineStart, Math.min(found.lineEnd, last));
-      const section = { el: sectionEl };
+      const clamp = (n) => Math.max(0, Math.min(n, last));
+      const sectionStart = clamp(found.lineStart);
+      const sectionEnd = Math.max(sectionStart, clamp(found.lineEnd));
+      const { rangeStart, rangeEnd, textRoot } = itemRange(sectionEl, target, sectionStart, sectionEnd);
+      info.pos = { line: rangeStart, ch: 0 };
       const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
-      if (caret && section.el.contains(caret.node)) {
-        const range = target.ownerDocument.createRange();
-        range.setStart(section.el, 0);
-        range.setEnd(caret.node, caret.offset);
-        const pos = locateNear(
-          allLines,
-          lineStart,
-          lineEnd,
-          range.toString(),
-          (_a = section.el.textContent) != null ? _a : "",
-          caret.after
-        );
-        if (pos) {
-          console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> cursor", pos);
+      if (caret && textRoot.contains(caret.node)) {
+        const { before, all } = renderedText(textRoot, caret.node, caret.offset);
+        const pos = locateNear(allLines, rangeStart, rangeEnd, before, all, caret.after, 0);
+        if (pos && pos.line >= rangeStart && pos.line <= rangeEnd) {
           info.pos = pos;
           info.exact = true;
-          return info;
         }
       }
-      const rect = section.el.getBoundingClientRect();
-      const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
-      const n = lineEnd - lineStart + 1;
-      const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
-      info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
-      console.debug("ClickEdit:", found.source, "lines", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
+      console.debug(
+        "ClickEdit: section",
+        sectionStart,
+        "-",
+        sectionEnd,
+        "range",
+        rangeStart,
+        "-",
+        rangeEnd,
+        "-> cursor",
+        info.pos,
+        info.exact ? "(exact)" : "(line only)"
+      );
     } catch (e) {
       console.warn("ClickEdit: failed to locate click position", e);
     }
     return info;
   }
   /**
-   * クリックした要素を含む閲覧モードのセクションと、その行範囲を求める。
-   * 公開 API（MarkdownPostProcessorContext.getSectionInfo）を優先し、
-   * 取得できない場合のみ内部の renderer.sections を使う。
+   * クリックした要素を含む閲覧モードのセクションと、その行範囲を
+   * 公開 API（MarkdownPostProcessorContext.getSectionInfo）で求める。
    */
   findSection(view, target) {
+    var _a;
     const container = view.previewMode.containerEl;
+    const path = (_a = view.file) == null ? void 0 : _a.path;
     for (let n = target; n && n !== container; n = n.parentElement) {
       const ctx = this.sectionContexts.get(n);
       if (!ctx) continue;
-      const sec2 = ctx.getSectionInfo(n);
-      if (sec2) {
-        return { el: n, lineStart: sec2.lineStart, lineEnd: sec2.lineEnd, text: sec2.text, source: "sectionInfo" };
-      }
+      if (path && ctx.sourcePath !== path) continue;
+      const sec = ctx.getSectionInfo(n);
+      if (!sec) continue;
+      if (path && sec.text !== view.data) continue;
+      return { el: n, lineStart: sec.lineStart, lineEnd: sec.lineEnd, text: sec.text };
     }
-    const renderer = view.previewMode.renderer;
-    const sections = renderer == null ? void 0 : renderer.sections;
-    if (!Array.isArray(sections)) return null;
-    const sec = sections.find((x) => x.el && x.el.contains(target) && typeof x.lineStart === "number");
-    if (!sec) return null;
-    return {
-      el: sec.el,
-      lineStart: sec.lineStart,
-      lineEnd: typeof sec.lineEnd === "number" ? sec.lineEnd : sec.lineStart,
-      text: view.data,
-      source: "renderer"
-    };
+    return null;
   }
   /**
    * 座標にある文字を求める。

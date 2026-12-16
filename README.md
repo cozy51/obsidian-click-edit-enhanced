@@ -53,3 +53,8 @@ npm test
 
 ### BRAT
 「Add Beta plugin」に `cozy51/obsidian-click-edit-enhanced` を指定します。
+
+## クレジット
+
+このプラグインは [pauldenni/clickedit](https://github.com/pauldenni/clickedit)（MIT License, © 2026 Paul Denni）をもとにしています。
+クリックしたブロックの行を `getSectionInfo` とリスト項目の `data-line` から求める方法、および読み込み時に閲覧モードを再描画する方法は、元の実装の考え方を取り入れています。
