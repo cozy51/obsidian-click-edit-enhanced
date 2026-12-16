@@ -6,7 +6,8 @@ const mode = process.argv[2];
 
 if (mode === "test") {
   await esbuild.build({
-    entryPoints: ["test/locate.test.ts"],
+    entryPoints: ["test/locate.test.ts", "test/dom.test.ts"],
+    external: ["jsdom"],
     bundle: true,
     platform: "node",
     format: "cjs",

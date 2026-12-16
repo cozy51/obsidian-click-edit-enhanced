@@ -312,13 +312,13 @@ function mapCaret(rendered, caret, source, expectedPos) {
   return -1;
 }
 var SEARCH_PADDING = 3;
-function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, afterChar = false) {
+function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, afterChar = false, padding = SEARCH_PADDING) {
   if (!allLines.length) return null;
   const last = allLines.length - 1;
   lineStart = Math.max(0, Math.min(lineStart, last));
   lineEnd = Math.max(lineStart, Math.min(lineEnd, last));
-  const from = Math.max(0, lineStart - SEARCH_PADDING);
-  const to = Math.min(last, lineEnd + SEARCH_PADDING);
+  const from = Math.max(0, lineStart - padding);
+  const to = Math.min(last, lineEnd + padding);
   const chars = buildPlainChars(allLines.slice(from, to + 1), from);
   if (!chars.length) return null;
   const source = chars.map((c) => c.c).join("");
@@ -351,16 +351,57 @@ function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, a
   const hit = chars[idx];
   return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
 }
-function isBlankLine(line) {
-  return line === void 0 || /^\s*(```+.*|~~~+.*|\$\$|---)?\s*$/.test(line);
-}
-function nearestContentLine(allLines, lineStart, lineEnd, estimate) {
-  for (let d = 0; d <= lineEnd - lineStart; d++) {
-    for (const l of [estimate + d, estimate - d]) {
-      if (l >= lineStart && l <= lineEnd && !isBlankLine(allLines[l])) return l;
-    }
+
+// src/dom.ts
+function itemRange(sectionEl, target, sectionStart, sectionEnd) {
+  const itemEl = target.closest("[data-line]");
+  if (!itemEl || itemEl === sectionEl || !sectionEl.contains(itemEl)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
   }
-  return estimate;
+  const quote = itemEl.closest(".callout, blockquote");
+  if (quote && sectionEl.contains(quote)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const offset = Number(itemEl.getAttribute("data-line"));
+  if (!Number.isFinite(offset)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const rangeStart = Math.min(sectionStart + offset, sectionEnd);
+  let next = Infinity;
+  sectionEl.querySelectorAll("[data-line]").forEach((el) => {
+    const v = Number(el.getAttribute("data-line"));
+    if (Number.isFinite(v) && v > offset && v < next) next = v;
+  });
+  let rangeEnd = Number.isFinite(next) ? sectionStart + next - 1 : sectionEnd;
+  rangeEnd = Math.max(rangeStart, Math.min(rangeEnd, sectionEnd));
+  return { rangeStart, rangeEnd, textRoot: itemEl };
+}
+function renderedText(root, node, offset) {
+  var _a;
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(
+    root,
+    4
+    /* NodeFilter.SHOW_TEXT */
+  );
+  let before = "";
+  let all = "";
+  let reached = false;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const parent = n.parentElement;
+    if (parent && parent !== root && root.tagName === "LI") {
+      const nested = parent.closest("ul, ol");
+      if (nested && nested !== root && root.contains(nested)) continue;
+    }
+    const text = (_a = n.nodeValue) != null ? _a : "";
+    if (n === node) {
+      before = all + text.slice(0, offset);
+      reached = true;
+    }
+    all += text;
+  }
+  if (!reached) before = all;
+  return { before, all };
 }
 
 // src/main.ts
@@ -399,10 +440,23 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     this.settings = { ...DEFAULT_SETTINGS };
     this.pendingTimer = null;
     this.pendingClick = null;
+    /** 閲覧モードの各セクション要素と、その描画コンテキスト（行番号の取得に使う） */
+    this.sectionContexts = /* @__PURE__ */ new WeakMap();
   }
   async onload() {
     await this.loadSettings();
     this.addSettingTab(new ClickEditSettingTab(this.app, this));
+    this.registerMarkdownPostProcessor((el, ctx) => {
+      this.sectionContexts.set(el, ctx);
+    });
+    this.app.workspace.onLayoutReady(() => {
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const view = leaf.view;
+        if (view instanceof import_obsidian2.MarkdownView && view.getMode() === "preview") {
+          view.previewMode.rerender(true);
+        }
+      });
+    });
     this.registerDocument(document);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
@@ -480,57 +534,76 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     }
     return null;
   }
-  /** クリックされた位置を Markdown 上の行・列に変換する */
+  /**
+   * クリックされた位置を Markdown 上の行・列に変換する。
+   *
+   * 行は公開 API getSectionInfo で得たブロックの先頭行と、リスト項目の data-line
+   * （リスト先頭からの行オフセット）から決める。列は、その行範囲の中だけで
+   * 描画テキストとソースを照合して求める。
+   */
   captureClick(view, evt) {
-    var _a;
     const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
     const info = { pos: null, exact: false, offsetY };
     const target = evt.target;
     try {
-      const renderer = view.previewMode.renderer;
-      const sections = renderer == null ? void 0 : renderer.sections;
-      if (!Array.isArray(sections)) return info;
-      const section = sections.find(
-        (sec) => sec.el && sec.el.contains(target) && typeof sec.lineStart === "number"
-      );
-      if (!section) return info;
-      const allLines = view.data.split("\n");
+      const found = this.findSection(view, target);
+      if (!found) {
+        console.debug("ClickEdit: section info not found");
+        return info;
+      }
+      const { el: sectionEl } = found;
+      const allLines = found.text.split("\n");
       const last = allLines.length - 1;
-      const lineStart = Math.max(0, Math.min(section.lineStart, last));
-      const lineEnd = Math.max(
-        lineStart,
-        Math.min(typeof section.lineEnd === "number" ? section.lineEnd : lineStart, last)
-      );
+      const clamp = (n) => Math.max(0, Math.min(n, last));
+      const sectionStart = clamp(found.lineStart);
+      const sectionEnd = Math.max(sectionStart, clamp(found.lineEnd));
+      const { rangeStart, rangeEnd, textRoot } = itemRange(sectionEl, target, sectionStart, sectionEnd);
+      info.pos = { line: rangeStart, ch: 0 };
       const caret = this.caretFromPoint(target.ownerDocument, evt.clientX, evt.clientY);
-      if (caret && section.el.contains(caret.node)) {
-        const range = target.ownerDocument.createRange();
-        range.setStart(section.el, 0);
-        range.setEnd(caret.node, caret.offset);
-        const pos = locateNear(
-          allLines,
-          lineStart,
-          lineEnd,
-          range.toString(),
-          (_a = section.el.textContent) != null ? _a : "",
-          caret.after
-        );
-        if (pos) {
-          console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> cursor", pos);
+      if (caret && textRoot.contains(caret.node)) {
+        const { before, all } = renderedText(textRoot, caret.node, caret.offset);
+        const pos = locateNear(allLines, rangeStart, rangeEnd, before, all, caret.after, 0);
+        if (pos && pos.line >= rangeStart && pos.line <= rangeEnd) {
           info.pos = pos;
           info.exact = true;
-          return info;
         }
       }
-      const rect = section.el.getBoundingClientRect();
-      const ratio = rect.height > 0 ? (evt.clientY - rect.top) / rect.height : 0;
-      const n = lineEnd - lineStart + 1;
-      const estimate = lineStart + Math.floor(Math.max(0, Math.min(0.999, ratio)) * n);
-      info.pos = { line: nearestContentLine(allLines, lineStart, lineEnd, estimate), ch: 0 };
-      console.debug("ClickEdit: section", lineStart, "-", lineEnd, "-> estimated line", info.pos.line);
+      console.debug(
+        "ClickEdit: section",
+        sectionStart,
+        "-",
+        sectionEnd,
+        "range",
+        rangeStart,
+        "-",
+        rangeEnd,
+        "-> cursor",
+        info.pos,
+        info.exact ? "(exact)" : "(line only)"
+      );
     } catch (e) {
       console.warn("ClickEdit: failed to locate click position", e);
     }
     return info;
+  }
+  /**
+   * クリックした要素を含む閲覧モードのセクションと、その行範囲を
+   * 公開 API（MarkdownPostProcessorContext.getSectionInfo）で求める。
+   */
+  findSection(view, target) {
+    var _a;
+    const container = view.previewMode.containerEl;
+    const path = (_a = view.file) == null ? void 0 : _a.path;
+    for (let n = target; n && n !== container; n = n.parentElement) {
+      const ctx = this.sectionContexts.get(n);
+      if (!ctx) continue;
+      if (path && ctx.sourcePath !== path) continue;
+      const sec = ctx.getSectionInfo(n);
+      if (!sec) continue;
+      if (path && sec.text !== view.data) continue;
+      return { el: n, lineStart: sec.lineStart, lineEnd: sec.lineEnd, text: sec.text };
+    }
+    return null;
   }
   /**
    * 座標にある文字を求める。
@@ -570,78 +643,95 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     if (offset >= len && len > 0) return { node, offset: len - 1, after: true };
     return { node, offset, after: false };
   }
+  /** クリック情報と設定から、カーソルを置く位置を求める */
+  targetCursor(lines, click) {
+    const pos = click.pos;
+    if (!pos || !lines.length) return null;
+    const line = Math.max(0, Math.min(pos.line, lines.length - 1));
+    const len = lines[line].length;
+    let ch;
+    switch (this.settings.cursorPosition) {
+      case "line-start":
+        ch = 0;
+        break;
+      case "click":
+        ch = click.exact ? Math.min(pos.ch, len) : len;
+        break;
+      case "line-end":
+      default:
+        ch = len;
+    }
+    const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
+    return { line, ch, anchorCh };
+  }
   /** 編集モードに切り替え、カーソルとスクロール位置を反映する */
   async enterEdit(view, click, source) {
     var _a, _b;
     if (view.getMode() !== "preview") return;
     (_a = view.containerEl.ownerDocument.getSelection()) == null ? void 0 : _a.removeAllRanges();
+    const target = this.targetCursor(view.data.split("\n"), click);
     const leaf = view.leaf;
     const vs = leaf.getViewState();
-    await leaf.setViewState(
-      { ...vs, state: { ...(_b = vs.state) != null ? _b : {}, mode: "source", source } },
-      { history: false }
-    );
+    const eState = target ? { cursor: { from: { line: target.line, ch: target.ch }, to: { line: target.line, ch: target.ch } } } : void 0;
+    await leaf.setViewState({ ...vs, state: { ...(_b = vs.state) != null ? _b : {}, mode: "source", source } }, eState);
     if (leaf.view !== view || view.getMode() !== "source") return;
     this.placeCursor(view, click);
   }
   placeCursor(view, click) {
     const editor = view.editor;
-    const pos = click.pos;
-    if (!pos) {
+    const lineCount = () => editor.lineCount();
+    const compute = () => {
+      const lines = [];
+      for (let i = 0; i < lineCount(); i++) lines.push(editor.getLine(i));
+      return this.targetCursor(lines, click);
+    };
+    const target = compute();
+    if (!target) {
       editor.focus();
       return;
     }
-    const compute = () => {
-      const line = Math.max(0, Math.min(pos.line, editor.lineCount() - 1));
-      const len = editor.getLine(line).length;
-      let ch;
-      switch (this.settings.cursorPosition) {
-        case "line-start":
-          ch = 0;
-          break;
-        case "click":
-          ch = click.exact ? Math.min(pos.ch, len) : len;
-          break;
-        case "line-end":
-        default:
-          ch = len;
-      }
-      const anchorCh = click.exact ? Math.min(pos.ch, len) : 0;
-      return { line, ch, anchorCh };
-    };
-    const apply = () => {
-      const { line, ch, anchorCh } = compute();
+    const { line, ch, anchorCh } = target;
+    const apply = (scroll) => {
       const cm = editor.cm;
       if (cm && cm.state && cm.state.doc.lines > line) {
         const lineInfo = cm.state.doc.line(line + 1);
-        const head = lineInfo.from + ch;
-        const scrollPos = lineInfo.from + anchorCh;
+        const head = lineInfo.from + Math.min(ch, lineInfo.length);
+        const scrollPos = lineInfo.from + Math.min(anchorCh, lineInfo.length);
         const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
         cm.dispatch({
           selection: { anchor: head },
-          effects: import_view.EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin })
+          effects: scroll ? import_view.EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }) : []
         });
-        cm.focus();
-        cm.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
-        return cm.state.selection.main.head === head;
+        if (!cm.hasFocus) cm.focus();
+        if (scroll) cm.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+        return;
       }
       editor.setCursor({ line, ch });
-      editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
+      if (scroll) editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch } }, true);
       editor.focus();
+    };
+    const isPlaced = () => {
       const cur = editor.getCursor();
       return cur.line === line && cur.ch === ch;
     };
-    apply();
-    window.requestAnimationFrame(() => {
-      if (view.getMode() !== "source") return;
-      apply();
-      window.setTimeout(() => {
-        if (view.getMode() !== "source") return;
-        const { line, ch } = compute();
-        const cur = editor.getCursor();
-        if (cur.line !== line || cur.ch !== ch) apply();
-      }, 60);
-    });
+    apply(true);
+    const doc = view.containerEl.ownerDocument;
+    let done = false;
+    const stop = () => {
+      done = true;
+      doc.removeEventListener("keydown", stop, true);
+      doc.removeEventListener("mousedown", stop, true);
+    };
+    doc.addEventListener("keydown", stop, true);
+    doc.addEventListener("mousedown", stop, true);
+    const check = () => {
+      if (done) return;
+      if (view.getMode() !== "source") return stop();
+      if (!isPlaced()) apply(true);
+    };
+    window.requestAnimationFrame(check);
+    for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);
+    window.setTimeout(stop, 650);
   }
   /** ビュー上端からエディタのスクロール領域上端までの距離 */
   scrollerOffset(view, cm) {
@@ -670,10 +760,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     if (view.getMode() !== "source") return;
     const leaf = view.leaf;
     const vs = leaf.getViewState();
-    await leaf.setViewState(
-      { ...vs, state: { ...(_a = vs.state) != null ? _a : {}, mode: "preview" } },
-      { history: false }
-    );
+    await leaf.setViewState({ ...vs, state: { ...(_a = vs.state) != null ? _a : {}, mode: "preview" } });
   }
   // ------------------------------------------------------------------
   // 右クリックメニュー

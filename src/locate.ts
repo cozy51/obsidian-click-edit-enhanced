@@ -284,14 +284,15 @@ export function locateNear(
 	lineEnd: number,
 	renderedBefore: string,
 	renderedAll: string,
-	afterChar = false
+	afterChar = false,
+	padding = SEARCH_PADDING
 ): SourcePos | null {
 	if (!allLines.length) return null;
 	const last = allLines.length - 1;
 	lineStart = Math.max(0, Math.min(lineStart, last));
 	lineEnd = Math.max(lineStart, Math.min(lineEnd, last));
-	const from = Math.max(0, lineStart - SEARCH_PADDING);
-	const to = Math.min(last, lineEnd + SEARCH_PADDING);
+	const from = Math.max(0, lineStart - padding);
+	const to = Math.min(last, lineEnd + padding);
 
 	const chars = buildPlainChars(allLines.slice(from, to + 1), from);
 	if (!chars.length) return null;
