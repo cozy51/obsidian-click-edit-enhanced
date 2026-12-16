@@ -786,7 +786,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     if (this.settings.deleteLineMenuItem) {
       menu.addItem((item) => {
         items.push(item);
-        item.setTitle(s.deleteLineMenuItem).setIcon("trash-2").setSection("clickedit").onClick(() => this.deleteLines(editor));
+        item.setTitle(s.deleteLineMenuItem).setIcon("trash-2").setWarning(true).setSection("clickedit").onClick(() => this.deleteLines(editor));
       });
     }
     if (!items.length) return;
