@@ -11,8 +11,11 @@ interface ClickInfo {
 	pos: SourcePos | null;
 	/** pos が文字単位で特定できたか（false の場合は行のみ推定） */
 	exact: boolean;
-	/** クリック位置の、ビュー上端からの Y 座標（スクロール維持用） */
-	offsetY: number;
+	/**
+	 * スクロール位置合わせの基準となる Y 座標（ビュー上端から）。
+	 * クリックした文字の行の中心。文字が特定できない場合はブロック先頭行の中心、またはクリック位置。
+	 */
+	anchorY: number;
 }
 
 /** トリプルクリック判定のためにダブルクリック動作を保留する時間 (ms) */
@@ -177,8 +180,8 @@ export default class ClickEditPlugin extends Plugin {
 	 * 描画テキストとソースを照合して求める。
 	 */
 	private captureClick(view: MarkdownView, evt: MouseEvent): ClickInfo {
-		const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
-		const info: ClickInfo = { pos: null, exact: false, offsetY };
+		const contentTop = view.contentEl.getBoundingClientRect().top;
+		const info: ClickInfo = { pos: null, exact: false, anchorY: evt.clientY - contentTop };
 		const target = evt.target as HTMLElement;
 
 		try {
@@ -206,7 +209,13 @@ export default class ClickEditPlugin extends Plugin {
 				if (pos && pos.line >= rangeStart && pos.line <= rangeEnd) {
 					info.pos = pos;
 					info.exact = true;
+					if (caret.rect) info.anchorY = (caret.rect.top + caret.rect.bottom) / 2 - contentTop;
 				}
+			}
+			if (!info.exact) {
+				// 行頭を基準にスクロールするので、ブロックの先頭行の高さに合わせる
+				const first = this.firstLineRect(textRoot);
+				if (first) info.anchorY = (first.top + first.bottom) / 2 - contentTop;
 			}
 			console.debug(
 				"ClickEdit: section",
@@ -258,7 +267,7 @@ export default class ClickEditPlugin extends Plugin {
 		doc: Document,
 		x: number,
 		y: number
-	): { node: Node; offset: number; after: boolean } | null {
+	): { node: Node; offset: number; after: boolean; rect?: DOMRect } | null {
 		let node: Node | null = null;
 		let offset = 0;
 		const d = doc as Document & {
@@ -289,12 +298,26 @@ export default class ClickEditPlugin extends Plugin {
 			range.setEnd(node, i + 1);
 			for (const rect of Array.from(range.getClientRects())) {
 				if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-					return { node, offset: i, after: x > rect.left + rect.width / 2 };
+					return { node, offset: i, after: x > rect.left + rect.width / 2, rect };
 				}
 			}
 		}
 		if (offset >= len && len > 0) return { node, offset: len - 1, after: true };
 		return { node, offset, after: false };
+	}
+
+	/** 要素内の最初のテキスト行の矩形 */
+	private firstLineRect(root: HTMLElement): DOMRect | null {
+		const doc = root.ownerDocument;
+		const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			if (!(n.nodeValue ?? "").trim()) continue;
+			const range = doc.createRange();
+			range.selectNodeContents(n);
+			const rect = Array.from(range.getClientRects()).find((r) => r.height > 0);
+			if (rect) return rect;
+		}
+		return null;
 	}
 
 	/** クリック情報と設定から、カーソルを置く位置を求める */
@@ -355,20 +378,29 @@ export default class ClickEditPlugin extends Plugin {
 		}
 		const { line, ch, anchorCh } = target;
 
-		const apply = (scroll: boolean): void => {
+		const cmOf = () => {
 			const cm = (editor as unknown as { cm?: EditorView }).cm;
-			if (cm && cm.state && cm.state.doc.lines > line) {
-				const lineInfo = cm.state.doc.line(line + 1);
-				const head = lineInfo.from + Math.min(ch, lineInfo.length);
-				const scrollPos = lineInfo.from + Math.min(anchorCh, lineInfo.length);
-				const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
+			return cm && cm.state && cm.state.doc.lines > line ? cm : null;
+		};
+		const positions = (cm: EditorView) => {
+			const lineInfo = cm.state.doc.line(line + 1);
+			return {
+				head: lineInfo.from + Math.min(ch, lineInfo.length),
+				anchor: lineInfo.from + Math.min(anchorCh, lineInfo.length),
+			};
+		};
+
+		const apply = (scroll: boolean): void => {
+			const cm = cmOf();
+			if (cm) {
+				const { head, anchor } = positions(cm);
+				// まずはおおよその位置へスクロールし（画面外の行は高さが推定値のため）、後で実測して補正する
+				const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
 				cm.dispatch({
 					selection: { anchor: head },
-					effects: scroll ? EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }) : [],
+					effects: scroll ? EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : [],
 				});
 				if (!cm.hasFocus) cm.focus();
-				// カーソルが画面外になる場合（長い折り返し行の行末など）は最小限スクロール
-				if (scroll) cm.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
 				return;
 			}
 			editor.setCursor({ line, ch });
@@ -380,24 +412,76 @@ export default class ClickEditPlugin extends Plugin {
 			return cur.line === line && cur.ch === ch;
 		};
 
-		apply(true);
+		// 描画後の実際の座標を測り、クリックした文字が切り替え前と同じ高さに来るよう scrollTop を補正する。
+		// 補正すると周辺の行が描画されて高さの推定値が実測値に置き換わるため、ずれが収まるまで繰り返す。
+		let corrections = 0;
+		let headChecked = false;
+		const align = (): void => {
+			const cm = cmOf();
+			// カーソルを見せるためにスクロールした後は、位置合わせで戻さない
+			if (!cm || done || headChecked) return;
+			cm.requestMeasure({
+				read: (v) => {
+					const { head, anchor } = positions(v);
+					const a = v.coordsAtPos(anchor, 1) ?? v.coordsAtPos(anchor, -1);
+					const h = v.coordsAtPos(head, 1) ?? v.coordsAtPos(head, -1);
+					return {
+						a,
+						h,
+						contentTop: view.contentEl.getBoundingClientRect().top,
+						scroller: v.scrollDOM.getBoundingClientRect(),
+					};
+				},
+				write: ({ a, h, contentTop, scroller }, v) => {
+					if (done) return;
+					if (!a) {
+						// 基準の文字が描画範囲外：おおよその位置へスクロールし直してから再計測
+						if (corrections++ < 8) {
+							apply(true);
+							window.requestAnimationFrame(align);
+						}
+						return;
+					}
+					const delta = (a.top + a.bottom) / 2 - contentTop - click.anchorY;
+					if (Math.abs(delta) >= 1) {
+						const before = v.scrollDOM.scrollTop;
+						v.scrollDOM.scrollTop = before + delta;
+						// スクロールできた（文書の先頭・末尾で止まっていない）場合は再計測
+						if (v.scrollDOM.scrollTop !== before && corrections++ < 8) {
+							window.requestAnimationFrame(align);
+							return;
+						}
+					}
+					// カーソルが画面外になる場合（長い折り返し行の行末など）は最小限スクロール
+					if (!headChecked && h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
+						headChecked = true;
+						const { head } = positions(v);
+						v.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+					}
+				},
+			});
+		};
 
 		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を
 		// 遅れて復元することがある。ユーザーが操作するまでの短い間、位置を監視して確実に反映する。
 		const doc = view.containerEl.ownerDocument;
 		let done = false;
+		const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
 		const stop = () => {
 			done = true;
-			doc.removeEventListener("keydown", stop, true);
-			doc.removeEventListener("mousedown", stop, true);
+			for (const type of stopEvents) doc.removeEventListener(type, stop, true);
 		};
-		doc.addEventListener("keydown", stop, true);
-		doc.addEventListener("mousedown", stop, true);
+		for (const type of stopEvents) doc.addEventListener(type, stop, true);
+
+		apply(true);
+		align();
 
 		const check = () => {
 			if (done) return;
 			if (view.getMode() !== "source") return stop();
 			if (!isPlaced()) apply(true);
+			corrections = 0;
+			align();
 		};
 		window.requestAnimationFrame(check);
 		for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);

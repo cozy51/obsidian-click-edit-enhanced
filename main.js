@@ -550,8 +550,8 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
    * 描画テキストとソースを照合して求める。
    */
   captureClick(view, evt) {
-    const offsetY = evt.clientY - view.contentEl.getBoundingClientRect().top;
-    const info = { pos: null, exact: false, offsetY };
+    const contentTop = view.contentEl.getBoundingClientRect().top;
+    const info = { pos: null, exact: false, anchorY: evt.clientY - contentTop };
     const target = evt.target;
     try {
       const found = this.findSection(view, target);
@@ -574,7 +574,12 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
         if (pos && pos.line >= rangeStart && pos.line <= rangeEnd) {
           info.pos = pos;
           info.exact = true;
+          if (caret.rect) info.anchorY = (caret.rect.top + caret.rect.bottom) / 2 - contentTop;
         }
+      }
+      if (!info.exact) {
+        const first = this.firstLineRect(textRoot);
+        if (first) info.anchorY = (first.top + first.bottom) / 2 - contentTop;
       }
       console.debug(
         "ClickEdit: section",
@@ -644,12 +649,26 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       range.setEnd(node, i + 1);
       for (const rect of Array.from(range.getClientRects())) {
         if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-          return { node, offset: i, after: x > rect.left + rect.width / 2 };
+          return { node, offset: i, after: x > rect.left + rect.width / 2, rect };
         }
       }
     }
     if (offset >= len && len > 0) return { node, offset: len - 1, after: true };
     return { node, offset, after: false };
+  }
+  /** 要素内の最初のテキスト行の矩形 */
+  firstLineRect(root) {
+    var _a;
+    const doc = root.ownerDocument;
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!((_a = n.nodeValue) != null ? _a : "").trim()) continue;
+      const range = doc.createRange();
+      range.selectNodeContents(n);
+      const rect = Array.from(range.getClientRects()).find((r) => r.height > 0);
+      if (rect) return rect;
+    }
+    return null;
   }
   /** クリック情報と設定から、カーソルを置く位置を求める */
   targetCursor(lines, click) {
@@ -699,19 +718,27 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       return;
     }
     const { line, ch, anchorCh } = target;
-    const apply = (scroll) => {
+    const cmOf = () => {
       const cm = editor.cm;
-      if (cm && cm.state && cm.state.doc.lines > line) {
-        const lineInfo = cm.state.doc.line(line + 1);
-        const head = lineInfo.from + Math.min(ch, lineInfo.length);
-        const scrollPos = lineInfo.from + Math.min(anchorCh, lineInfo.length);
-        const margin = Math.max(0, click.offsetY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
+      return cm && cm.state && cm.state.doc.lines > line ? cm : null;
+    };
+    const positions = (cm) => {
+      const lineInfo = cm.state.doc.line(line + 1);
+      return {
+        head: lineInfo.from + Math.min(ch, lineInfo.length),
+        anchor: lineInfo.from + Math.min(anchorCh, lineInfo.length)
+      };
+    };
+    const apply = (scroll) => {
+      const cm = cmOf();
+      if (cm) {
+        const { head, anchor } = positions(cm);
+        const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
         cm.dispatch({
           selection: { anchor: head },
-          effects: scroll ? import_view.EditorView.scrollIntoView(scrollPos, { y: "start", yMargin: margin }) : []
+          effects: scroll ? import_view.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
         if (!cm.hasFocus) cm.focus();
-        if (scroll) cm.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
         return;
       }
       editor.setCursor({ line, ch });
@@ -722,20 +749,66 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       const cur = editor.getCursor();
       return cur.line === line && cur.ch === ch;
     };
-    apply(true);
+    let corrections = 0;
+    let headChecked = false;
+    const align = () => {
+      const cm = cmOf();
+      if (!cm || done || headChecked) return;
+      cm.requestMeasure({
+        read: (v) => {
+          var _a, _b;
+          const { head, anchor } = positions(v);
+          const a = (_a = v.coordsAtPos(anchor, 1)) != null ? _a : v.coordsAtPos(anchor, -1);
+          const h = (_b = v.coordsAtPos(head, 1)) != null ? _b : v.coordsAtPos(head, -1);
+          return {
+            a,
+            h,
+            contentTop: view.contentEl.getBoundingClientRect().top,
+            scroller: v.scrollDOM.getBoundingClientRect()
+          };
+        },
+        write: ({ a, h, contentTop, scroller }, v) => {
+          if (done) return;
+          if (!a) {
+            if (corrections++ < 8) {
+              apply(true);
+              window.requestAnimationFrame(align);
+            }
+            return;
+          }
+          const delta = (a.top + a.bottom) / 2 - contentTop - click.anchorY;
+          if (Math.abs(delta) >= 1) {
+            const before = v.scrollDOM.scrollTop;
+            v.scrollDOM.scrollTop = before + delta;
+            if (v.scrollDOM.scrollTop !== before && corrections++ < 8) {
+              window.requestAnimationFrame(align);
+              return;
+            }
+          }
+          if (!headChecked && h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
+            headChecked = true;
+            const { head } = positions(v);
+            v.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+          }
+        }
+      });
+    };
     const doc = view.containerEl.ownerDocument;
     let done = false;
+    const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
     const stop = () => {
       done = true;
-      doc.removeEventListener("keydown", stop, true);
-      doc.removeEventListener("mousedown", stop, true);
+      for (const type of stopEvents) doc.removeEventListener(type, stop, true);
     };
-    doc.addEventListener("keydown", stop, true);
-    doc.addEventListener("mousedown", stop, true);
+    for (const type of stopEvents) doc.addEventListener(type, stop, true);
+    apply(true);
+    align();
     const check = () => {
       if (done) return;
       if (view.getMode() !== "source") return stop();
       if (!isPlaced()) apply(true);
+      corrections = 0;
+      align();
     };
     window.requestAnimationFrame(check);
     for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);
