@@ -592,7 +592,9 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
         rangeEnd,
         "-> cursor",
         info.pos,
-        info.exact ? "(exact)" : "(line only)"
+        info.exact ? "(exact)" : "(line only)",
+        "anchorY",
+        Math.round(info.anchorY)
       );
     } catch (e) {
       console.warn("ClickEdit: failed to locate click position", e);
@@ -720,26 +722,26 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     }
     const { line, ch, anchorCh } = target;
     const cmOf = () => {
-      const cm2 = editor.cm;
-      return cm2 && cm2.state && cm2.state.doc.lines > line ? cm2 : null;
+      const cm = editor.cm;
+      return cm && cm.state && cm.state.doc.lines > line ? cm : null;
     };
-    const positions = (cm2) => {
-      const lineInfo = cm2.state.doc.line(line + 1);
+    const positions = (cm) => {
+      const lineInfo = cm.state.doc.line(line + 1);
       return {
         head: lineInfo.from + Math.min(ch, lineInfo.length),
         anchor: lineInfo.from + Math.min(anchorCh, lineInfo.length)
       };
     };
     const apply = (scroll) => {
-      const cm2 = cmOf();
-      if (cm2) {
-        const { head, anchor } = positions(cm2);
-        const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm2) - cm2.defaultLineHeight / 2);
-        cm2.dispatch({
+      const cm = cmOf();
+      if (cm) {
+        const { head, anchor } = positions(cm);
+        const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
+        cm.dispatch({
           selection: { anchor: head },
           effects: scroll ? import_view.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
-        if (!cm2.hasFocus) cm2.focus();
+        if (!cm.hasFocus) cm.focus();
         return;
       }
       editor.setCursor({ line, ch });
@@ -750,20 +752,40 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       const cur = editor.getCursor();
       return cur.line === line && cur.ch === ch;
     };
-    let corrections = 0;
-    let headChecked = false;
-    const align = () => {
-      const cm2 = cmOf();
-      if (!cm2 || done || headChecked) return;
-      cm2.requestMeasure({
+    const doc = view.containerEl.ownerDocument;
+    const win = (_a = doc.defaultView) != null ? _a : window;
+    const started = Date.now();
+    const DURATION = 2500;
+    let done = false;
+    const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
+    const stop = (evt) => {
+      if (done) return;
+      done = true;
+      for (const type of stopEvents) doc.removeEventListener(type, stop, true);
+      console.debug("ClickEdit: scroll alignment stopped", evt ? evt.type : "timeout", Date.now() - started, "ms");
+    };
+    for (const type of stopEvents) doc.addEventListener(type, stop, true);
+    apply(true);
+    let misses = 0;
+    const tick = () => {
+      if (done) return;
+      if (view.getMode() !== "source" || Date.now() - started > DURATION) return stop();
+      if (!isPlaced()) {
+        console.debug("ClickEdit: cursor was moved, re-applying");
+        apply(true);
+      }
+      const cm = cmOf();
+      if (!cm) {
+        win.requestAnimationFrame(tick);
+        return;
+      }
+      cm.requestMeasure({
         read: (v) => {
           var _a2, _b;
           const { head, anchor } = positions(v);
-          const a = (_a2 = v.coordsAtPos(anchor, 1)) != null ? _a2 : v.coordsAtPos(anchor, -1);
-          const h = (_b = v.coordsAtPos(head, 1)) != null ? _b : v.coordsAtPos(head, -1);
           return {
-            a,
-            h,
+            a: (_a2 = v.coordsAtPos(anchor, 1)) != null ? _a2 : v.coordsAtPos(anchor, -1),
+            h: (_b = v.coordsAtPos(head, 1)) != null ? _b : v.coordsAtPos(head, -1),
             contentTop: view.contentEl.getBoundingClientRect().top,
             scroller: v.scrollDOM.getBoundingClientRect()
           };
@@ -771,58 +793,35 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
         write: ({ a, h, contentTop, scroller }, v) => {
           if (done) return;
           if (!a) {
-            if (corrections++ < 8) {
-              apply(true);
-              window.requestAnimationFrame(align);
-            }
+            if (++misses <= 5) win.requestAnimationFrame(() => !done && apply(true));
             return;
           }
           const delta = (a.top + a.bottom) / 2 - contentTop - click.anchorY;
           if (Math.abs(delta) >= 1) {
             const before = v.scrollDOM.scrollTop;
             v.scrollDOM.scrollTop = before + delta;
-            if (v.scrollDOM.scrollTop !== before && corrections++ < 8) {
-              window.requestAnimationFrame(align);
-              return;
-            }
+            console.debug(
+              "ClickEdit: align scroll",
+              Math.round(delta),
+              "px",
+              Date.now() - started,
+              "ms",
+              v.scrollDOM.scrollTop === before ? "(cannot scroll further)" : ""
+            );
+            return;
           }
-          if (!headChecked && h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
-            headChecked = true;
+          if (h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
             const { head } = positions(v);
-            v.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+            win.requestAnimationFrame(
+              () => v.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
+            );
+            stop();
           }
         }
       });
+      win.requestAnimationFrame(tick);
     };
-    const doc = view.containerEl.ownerDocument;
-    let done = false;
-    let observer = null;
-    const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
-    const stop = () => {
-      done = true;
-      observer == null ? void 0 : observer.disconnect();
-      observer = null;
-      for (const type of stopEvents) doc.removeEventListener(type, stop, true);
-    };
-    for (const type of stopEvents) doc.addEventListener(type, stop, true);
-    apply(true);
-    align();
-    const check = () => {
-      if (done) return;
-      if (view.getMode() !== "source") return stop();
-      if (!isPlaced()) apply(true);
-      corrections = 0;
-      align();
-    };
-    window.requestAnimationFrame(check);
-    for (const ms of [50, 120, 250, 400, 600, 900, 1300, 1800]) window.setTimeout(check, ms);
-    const cm = cmOf();
-    const RO = (_a = doc.defaultView) == null ? void 0 : _a.ResizeObserver;
-    if (cm && RO) {
-      observer = new RO(() => check());
-      observer.observe(cm.contentDOM);
-    }
-    window.setTimeout(stop, 2500);
+    win.requestAnimationFrame(tick);
   }
   /** ビュー上端からエディタのスクロール領域上端までの距離 */
   scrollerOffset(view, cm) {

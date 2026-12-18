@@ -228,7 +228,9 @@ export default class ClickEditPlugin extends Plugin {
 				rangeEnd,
 				"-> cursor",
 				info.pos,
-				info.exact ? "(exact)" : "(line only)"
+				info.exact ? "(exact)" : "(line only)",
+				"anchorY",
+				Math.round(info.anchorY)
 			);
 		} catch (e) {
 			console.warn("ClickEdit: failed to locate click position", e);
@@ -412,22 +414,46 @@ export default class ClickEditPlugin extends Plugin {
 			return cur.line === line && cur.ch === ch;
 		};
 
-		// 描画後の実際の座標を測り、クリックした文字が切り替え前と同じ高さに来るよう scrollTop を補正する。
-		// 補正すると周辺の行が描画されて高さの推定値が実測値に置き換わるため、ずれが収まるまで繰り返す。
-		let corrections = 0;
-		let headChecked = false;
-		const align = (): void => {
+		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を遅れて復元したり、
+		// 画像・埋め込みの読み込みや高さの推定値の更新で、行の位置が後から変わったりする。
+		// ユーザーが操作するまでの短い間、毎フレーム実際の座標を測り、
+		// クリックした文字が切り替え前と同じ高さに来るよう scrollTop を補正し続ける。
+		const doc = view.containerEl.ownerDocument;
+		const win = doc.defaultView ?? window;
+		const started = Date.now();
+		const DURATION = 2500;
+		let done = false;
+		const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
+		const stop = (evt?: Event) => {
+			if (done) return;
+			done = true;
+			for (const type of stopEvents) doc.removeEventListener(type, stop, true);
+			console.debug("ClickEdit: scroll alignment stopped", evt ? evt.type : "timeout", Date.now() - started, "ms");
+		};
+		for (const type of stopEvents) doc.addEventListener(type, stop, true);
+
+		apply(true);
+
+		let misses = 0;
+		const tick = (): void => {
+			if (done) return;
+			if (view.getMode() !== "source" || Date.now() - started > DURATION) return stop();
+			// Obsidian が遅れてカーソルを動かした場合は置き直す（測定処理の外で行う必要がある）
+			if (!isPlaced()) {
+				console.debug("ClickEdit: cursor was moved, re-applying");
+				apply(true);
+			}
 			const cm = cmOf();
-			// カーソルを見せるためにスクロールした後は、位置合わせで戻さない
-			if (!cm || done || headChecked) return;
+			if (!cm) {
+				win.requestAnimationFrame(tick);
+				return;
+			}
 			cm.requestMeasure({
 				read: (v) => {
 					const { head, anchor } = positions(v);
-					const a = v.coordsAtPos(anchor, 1) ?? v.coordsAtPos(anchor, -1);
-					const h = v.coordsAtPos(head, 1) ?? v.coordsAtPos(head, -1);
 					return {
-						a,
-						h,
+						a: v.coordsAtPos(anchor, 1) ?? v.coordsAtPos(anchor, -1),
+						h: v.coordsAtPos(head, 1) ?? v.coordsAtPos(head, -1),
 						contentTop: view.contentEl.getBoundingClientRect().top,
 						scroller: v.scrollDOM.getBoundingClientRect(),
 					};
@@ -435,69 +461,38 @@ export default class ClickEditPlugin extends Plugin {
 				write: ({ a, h, contentTop, scroller }, v) => {
 					if (done) return;
 					if (!a) {
-						// 基準の文字が描画範囲外：おおよその位置へスクロールし直してから再計測
-						if (corrections++ < 8) {
-							apply(true);
-							window.requestAnimationFrame(align);
-						}
+						// 基準の文字が描画範囲外：次のフレームで、おおよその位置へスクロールし直す
+						if (++misses <= 5) win.requestAnimationFrame(() => !done && apply(true));
 						return;
 					}
 					const delta = (a.top + a.bottom) / 2 - contentTop - click.anchorY;
 					if (Math.abs(delta) >= 1) {
 						const before = v.scrollDOM.scrollTop;
 						v.scrollDOM.scrollTop = before + delta;
-						// スクロールできた（文書の先頭・末尾で止まっていない）場合は再計測
-						if (v.scrollDOM.scrollTop !== before && corrections++ < 8) {
-							window.requestAnimationFrame(align);
-							return;
-						}
+						console.debug(
+							"ClickEdit: align scroll",
+							Math.round(delta),
+							"px",
+							Date.now() - started,
+							"ms",
+							v.scrollDOM.scrollTop === before ? "(cannot scroll further)" : ""
+						);
+						return;
 					}
-					// カーソルが画面外になる場合（長い折り返し行の行末など）は最小限スクロール
-					if (!headChecked && h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
-						headChecked = true;
+					// 位置が合った状態で、カーソルが画面外になる場合（長い折り返し行の行末など）は
+					// 最小限スクロールし、以降は位置合わせで戻さない
+					if (h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
 						const { head } = positions(v);
-						v.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) });
+						win.requestAnimationFrame(() =>
+							v.dispatch({ effects: EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
+						);
+						stop();
 					}
 				},
 			});
+			win.requestAnimationFrame(tick);
 		};
-
-		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を遅れて復元したり、
-		// 画像・埋め込みの読み込みで行の高さが後から変わったりする。
-		// ユーザーが操作するまでの短い間、位置を監視して確実に反映する。
-		const doc = view.containerEl.ownerDocument;
-		let done = false;
-		let observer: ResizeObserver | null = null;
-		const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
-		const stop = () => {
-			done = true;
-			observer?.disconnect();
-			observer = null;
-			for (const type of stopEvents) doc.removeEventListener(type, stop, true);
-		};
-		for (const type of stopEvents) doc.addEventListener(type, stop, true);
-
-		apply(true);
-		align();
-
-		const check = () => {
-			if (done) return;
-			if (view.getMode() !== "source") return stop();
-			if (!isPlaced()) apply(true);
-			corrections = 0;
-			align();
-		};
-		window.requestAnimationFrame(check);
-		for (const ms of [50, 120, 250, 400, 600, 900, 1300, 1800]) window.setTimeout(check, ms);
-
-		// 画像などの読み込みで内容の高さが変わったら、その都度位置を合わせ直す
-		const cm = cmOf();
-		const RO = (doc.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver;
-		if (cm && RO) {
-			observer = new RO(() => check());
-			observer.observe(cm.contentDOM);
-		}
-		window.setTimeout(stop, 2500);
+		win.requestAnimationFrame(tick);
 	}
 
 	/** ビュー上端からエディタのスクロール領域上端までの距離 */
