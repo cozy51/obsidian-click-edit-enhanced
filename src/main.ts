@@ -12,7 +12,9 @@ interface ClickInfo {
 	/** pos が文字単位で特定できたか（false の場合は行のみ推定） */
 	exact: boolean;
 	/**
-	 * スクロール位置合わせの基準となる Y 座標（ビュー上端から）。
+	 * スクロール位置合わせの基準となる Y 座標（タブ全体の上端から）。
+	 * ヘッダーの高さがモードで変わるテーマ・CSS（タイトル固定など）でもずれないよう、
+	 * 本文領域ではなく、モード切り替えで動かないタブ全体（view.containerEl）を基準にする。
 	 * クリックした文字の行の中心。文字が特定できない場合はブロック先頭行の中心、またはクリック位置。
 	 */
 	anchorY: number;
@@ -180,7 +182,7 @@ export default class ClickEditPlugin extends Plugin {
 	 * 描画テキストとソースを照合して求める。
 	 */
 	private captureClick(view: MarkdownView, evt: MouseEvent): ClickInfo {
-		const contentTop = view.contentEl.getBoundingClientRect().top;
+		const contentTop = view.containerEl.getBoundingClientRect().top;
 		const info: ClickInfo = { pos: null, exact: false, anchorY: evt.clientY - contentTop };
 		const target = evt.target as HTMLElement;
 
@@ -454,7 +456,7 @@ export default class ClickEditPlugin extends Plugin {
 					return {
 						a: v.coordsAtPos(anchor, 1) ?? v.coordsAtPos(anchor, -1),
 						h: v.coordsAtPos(head, 1) ?? v.coordsAtPos(head, -1),
-						contentTop: view.contentEl.getBoundingClientRect().top,
+						contentTop: view.containerEl.getBoundingClientRect().top,
 						scroller: v.scrollDOM.getBoundingClientRect(),
 					};
 				},
@@ -495,9 +497,9 @@ export default class ClickEditPlugin extends Plugin {
 		win.requestAnimationFrame(tick);
 	}
 
-	/** ビュー上端からエディタのスクロール領域上端までの距離 */
+	/** タブ全体の上端からエディタのスクロール領域上端までの距離 */
 	private scrollerOffset(view: MarkdownView, cm: EditorView): number {
-		return cm.scrollDOM.getBoundingClientRect().top - view.contentEl.getBoundingClientRect().top;
+		return cm.scrollDOM.getBoundingClientRect().top - view.containerEl.getBoundingClientRect().top;
 	}
 
 	// ------------------------------------------------------------------
