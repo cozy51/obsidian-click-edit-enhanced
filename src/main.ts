@@ -462,13 +462,17 @@ export default class ClickEditPlugin extends Plugin {
 			});
 		};
 
-		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を
-		// 遅れて復元することがある。ユーザーが操作するまでの短い間、位置を監視して確実に反映する。
+		// モード切り替え直後は、Obsidian が前回のカーソル位置やスクロール位置を遅れて復元したり、
+		// 画像・埋め込みの読み込みで行の高さが後から変わったりする。
+		// ユーザーが操作するまでの短い間、位置を監視して確実に反映する。
 		const doc = view.containerEl.ownerDocument;
 		let done = false;
+		let observer: ResizeObserver | null = null;
 		const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
 		const stop = () => {
 			done = true;
+			observer?.disconnect();
+			observer = null;
 			for (const type of stopEvents) doc.removeEventListener(type, stop, true);
 		};
 		for (const type of stopEvents) doc.addEventListener(type, stop, true);
@@ -484,8 +488,16 @@ export default class ClickEditPlugin extends Plugin {
 			align();
 		};
 		window.requestAnimationFrame(check);
-		for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);
-		window.setTimeout(stop, 650);
+		for (const ms of [50, 120, 250, 400, 600, 900, 1300, 1800]) window.setTimeout(check, ms);
+
+		// 画像などの読み込みで内容の高さが変わったら、その都度位置を合わせ直す
+		const cm = cmOf();
+		const RO = (doc.defaultView as (Window & typeof globalThis) | null)?.ResizeObserver;
+		if (cm && RO) {
+			observer = new RO(() => check());
+			observer.observe(cm.contentDOM);
+		}
+		window.setTimeout(stop, 2500);
 	}
 
 	/** ビュー上端からエディタのスクロール領域上端までの距離 */

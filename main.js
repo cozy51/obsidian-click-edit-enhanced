@@ -705,6 +705,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     this.placeCursor(view, click);
   }
   placeCursor(view, click) {
+    var _a;
     const editor = view.editor;
     const lineCount = () => editor.lineCount();
     const compute = () => {
@@ -719,26 +720,26 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     }
     const { line, ch, anchorCh } = target;
     const cmOf = () => {
-      const cm = editor.cm;
-      return cm && cm.state && cm.state.doc.lines > line ? cm : null;
+      const cm2 = editor.cm;
+      return cm2 && cm2.state && cm2.state.doc.lines > line ? cm2 : null;
     };
-    const positions = (cm) => {
-      const lineInfo = cm.state.doc.line(line + 1);
+    const positions = (cm2) => {
+      const lineInfo = cm2.state.doc.line(line + 1);
       return {
         head: lineInfo.from + Math.min(ch, lineInfo.length),
         anchor: lineInfo.from + Math.min(anchorCh, lineInfo.length)
       };
     };
     const apply = (scroll) => {
-      const cm = cmOf();
-      if (cm) {
-        const { head, anchor } = positions(cm);
-        const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
-        cm.dispatch({
+      const cm2 = cmOf();
+      if (cm2) {
+        const { head, anchor } = positions(cm2);
+        const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm2) - cm2.defaultLineHeight / 2);
+        cm2.dispatch({
           selection: { anchor: head },
           effects: scroll ? import_view.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
-        if (!cm.hasFocus) cm.focus();
+        if (!cm2.hasFocus) cm2.focus();
         return;
       }
       editor.setCursor({ line, ch });
@@ -752,13 +753,13 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     let corrections = 0;
     let headChecked = false;
     const align = () => {
-      const cm = cmOf();
-      if (!cm || done || headChecked) return;
-      cm.requestMeasure({
+      const cm2 = cmOf();
+      if (!cm2 || done || headChecked) return;
+      cm2.requestMeasure({
         read: (v) => {
-          var _a, _b;
+          var _a2, _b;
           const { head, anchor } = positions(v);
-          const a = (_a = v.coordsAtPos(anchor, 1)) != null ? _a : v.coordsAtPos(anchor, -1);
+          const a = (_a2 = v.coordsAtPos(anchor, 1)) != null ? _a2 : v.coordsAtPos(anchor, -1);
           const h = (_b = v.coordsAtPos(head, 1)) != null ? _b : v.coordsAtPos(head, -1);
           return {
             a,
@@ -795,9 +796,12 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     };
     const doc = view.containerEl.ownerDocument;
     let done = false;
+    let observer = null;
     const stopEvents = ["keydown", "mousedown", "wheel", "touchstart"];
     const stop = () => {
       done = true;
+      observer == null ? void 0 : observer.disconnect();
+      observer = null;
       for (const type of stopEvents) doc.removeEventListener(type, stop, true);
     };
     for (const type of stopEvents) doc.addEventListener(type, stop, true);
@@ -811,8 +815,14 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
       align();
     };
     window.requestAnimationFrame(check);
-    for (const ms of [50, 120, 250, 400, 600]) window.setTimeout(check, ms);
-    window.setTimeout(stop, 650);
+    for (const ms of [50, 120, 250, 400, 600, 900, 1300, 1800]) window.setTimeout(check, ms);
+    const cm = cmOf();
+    const RO = (_a = doc.defaultView) == null ? void 0 : _a.ResizeObserver;
+    if (cm && RO) {
+      observer = new RO(() => check());
+      observer.observe(cm.contentDOM);
+    }
+    window.setTimeout(stop, 2500);
   }
   /** ビュー上端からエディタのスクロール領域上端までの距離 */
   scrollerOffset(view, cm) {
