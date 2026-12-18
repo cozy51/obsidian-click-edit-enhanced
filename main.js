@@ -550,7 +550,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
    * 描画テキストとソースを照合して求める。
    */
   captureClick(view, evt) {
-    const contentTop = view.contentEl.getBoundingClientRect().top;
+    const contentTop = view.containerEl.getBoundingClientRect().top;
     const info = { pos: null, exact: false, anchorY: evt.clientY - contentTop };
     const target = evt.target;
     try {
@@ -786,7 +786,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
           return {
             a: (_a2 = v.coordsAtPos(anchor, 1)) != null ? _a2 : v.coordsAtPos(anchor, -1),
             h: (_b = v.coordsAtPos(head, 1)) != null ? _b : v.coordsAtPos(head, -1),
-            contentTop: view.contentEl.getBoundingClientRect().top,
+            contentTop: view.containerEl.getBoundingClientRect().top,
             scroller: v.scrollDOM.getBoundingClientRect()
           };
         },
@@ -823,9 +823,9 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     };
     win.requestAnimationFrame(tick);
   }
-  /** ビュー上端からエディタのスクロール領域上端までの距離 */
+  /** タブ全体の上端からエディタのスクロール領域上端までの距離 */
   scrollerOffset(view, cm) {
-    return cm.scrollDOM.getBoundingClientRect().top - view.contentEl.getBoundingClientRect().top;
+    return cm.scrollDOM.getBoundingClientRect().top - view.containerEl.getBoundingClientRect().top;
   }
   // ------------------------------------------------------------------
   // 編集モード → 閲覧モード
