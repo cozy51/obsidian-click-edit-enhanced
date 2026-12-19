@@ -148,3 +148,60 @@ export function isRightClickPress(
 	if (evt.pointerType === "touch" || evt.pointerType === "pen") return false;
 	return evt.button === 2 || (isMac && evt.button === 0 && evt.ctrlKey);
 }
+
+function createSeparator(ref: Element): HTMLElement {
+	const sep = ref.ownerDocument.createElement("div");
+	sep.className = "menu-separator";
+	return sep;
+}
+
+function isSeparator(el: Element | null): boolean {
+	return !!el && el.classList.contains("menu-separator");
+}
+
+/**
+ * ClickEdit 自身の項目（「編集モードを終了」「行を削除」）を、メニューのカーソル側の端に順番どおり配置し、
+ * 区切り線を入れる。
+ *
+ * - 通常（下方向に展開）: 親要素の先頭に doms[0], 区切り線, doms[1], 区切り線, …その他
+ * - 逆順（上方向に展開）: 親要素の末尾に …その他, 区切り線, doms[1], 区切り線, doms[0]
+ *   （doms[0] がカーソルに最も近い最下部になる）
+ */
+export function placeOwnItems(doms: HTMLElement[], reversed: boolean): void {
+	const items = doms.filter((d) => !!d.parentElement);
+	if (!items.length) return;
+	const parent = items[0].parentElement as HTMLElement;
+	if (items.some((d) => d.parentElement !== parent)) return;
+
+	// カーソル側の端から順に並べる
+	if (reversed) {
+		for (let i = items.length - 1; i >= 0; i--) parent.appendChild(items[i]);
+	} else {
+		let ref: Element | null = parent.firstElementChild;
+		for (const d of items) {
+			if (d !== ref) parent.insertBefore(d, ref);
+			ref = d.nextElementSibling;
+		}
+	}
+
+	// 自分の項目とその他の項目の境目に区切り線を入れる
+	if (reversed) {
+		const first = items[items.length - 1];
+		const prev = first.previousElementSibling;
+		if (prev && !isSeparator(prev)) parent.insertBefore(createSeparator(first), first);
+	} else {
+		const last = items[items.length - 1];
+		const next = last.nextElementSibling;
+		if (next && !isSeparator(next)) parent.insertBefore(createSeparator(last), next);
+	}
+
+	// 押し間違いを防ぐため、自分の項目の間にも区切り線を入れる
+	for (let i = 0; i < items.length - 1; i++) {
+		const [upper, lower] = reversed ? [items[i + 1], items[i]] : [items[i], items[i + 1]];
+		if (upper.nextElementSibling === lower) parent.insertBefore(createSeparator(upper), lower);
+	}
+
+	// 移動によって反対側の端に残った区切り線を取り除く
+	const edge = reversed ? parent.firstElementChild : parent.lastElementChild;
+	if (edge && !items.includes(edge as HTMLElement) && isSeparator(edge)) edge.remove();
+}

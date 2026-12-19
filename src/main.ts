@@ -4,7 +4,8 @@ import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./sett
 import { locateNear, SourcePos } from "./locate";
 import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
-import { AdaptiveMenuOrder } from "./adaptive-menu";
+import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-menu";
+import { placeOwnItems } from "./menu-order";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
 interface ClickInfo {
@@ -581,37 +582,18 @@ export default class ClickEditPlugin extends Plugin {
 			m.sections.unshift("clickedit");
 		}
 
-		// メニュー表示後、DOM 上でも先頭に順番どおり配置し、区切り線を入れる
+		// メニュー表示後、DOM 上でもカーソル側の端に順番どおり配置し、区切り線を入れる
+		// （自動逆順表示でメニューが反転している場合は、最下部が先頭になるよう配置する）
 		window.setTimeout(() => {
 			const doms = items
 				.map((item) => (item as unknown as { dom?: HTMLElement }).dom)
 				.filter((d): d is HTMLElement => !!d && !!d.parentElement);
 			if (!doms.length) return;
-			const parent = doms[0].parentElement as HTMLElement;
-			let ref: Element | null = parent.firstElementChild;
-			for (const d of doms) {
-				if (d !== ref) parent.insertBefore(d, ref);
-				ref = d.nextElementSibling;
-			}
-			const lastDom = doms[doms.length - 1];
-			const next = lastDom.nextElementSibling;
-			if (next && !next.classList.contains("menu-separator")) {
-				const sep = lastDom.ownerDocument.createElement("div");
-				sep.className = "menu-separator";
-				parent.insertBefore(sep, next);
-			}
-			// 押し間違いを防ぐため、自分の項目の間にも区切り線を入れる
-			for (let i = 0; i < doms.length - 1; i++) {
-				const between = doms[i].nextElementSibling;
-				if (between === doms[i + 1]) {
-					const sep = doms[i].ownerDocument.createElement("div");
-					sep.className = "menu-separator";
-					parent.insertBefore(sep, doms[i + 1]);
-				}
-			}
-			// 移動により末尾に残った区切り線を取り除く
-			const last = parent.lastElementChild;
-			if (last && !doms.includes(last as HTMLElement) && last.classList.contains("menu-separator")) last.remove();
+			const menuEl = doms[0].closest(".menu");
+			const reversed = !!menuEl && menuEl.classList.contains(REVERSED_CLASS);
+			placeOwnItems(doms, reversed);
+			// キーボードの選択順を、並べ直した後の表示順に合わせる
+			if (reversed && menuEl) syncItemsToDom(menu, menuEl);
 		}, 0);
 	}
 
