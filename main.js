@@ -32,7 +32,7 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 var import_view = require("@codemirror/view");
 
 // src/settings.ts
@@ -65,7 +65,9 @@ var en = {
   exitMenuItem: "Exit edit mode",
   deleteLineMenuName: "Delete line from context menu",
   deleteLineMenuDesc: `Add "Delete line" below "Exit edit mode" in the editor's right-click menu. Works the same as Ctrl+Shift+K.`,
-  deleteLineMenuItem: "Delete line"
+  deleteLineMenuItem: "Delete line",
+  adaptiveMenuName: "Adaptive context menu order",
+  adaptiveMenuDesc: "Reverse the order of context menu items when the menu opens above the cursor, keeping the first item closest to the cursor."
 };
 var ja = {
   doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
@@ -92,7 +94,9 @@ var ja = {
   exitMenuItem: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86",
   deleteLineMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u884C\u3092\u524A\u9664",
   deleteLineMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u306E\u4E0B\u306B\u300C\u884C\u3092\u524A\u9664\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002Ctrl+Shift+K \u3068\u540C\u3058\u52D5\u4F5C\u3067\u3059\u3002",
-  deleteLineMenuItem: "\u884C\u3092\u524A\u9664"
+  deleteLineMenuItem: "\u884C\u3092\u524A\u9664",
+  adaptiveMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u81EA\u52D5\u9006\u9806\u8868\u793A",
+  adaptiveMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002"
 };
 var locales = { en, ja };
 function currentLanguage() {
@@ -121,7 +125,8 @@ var DEFAULT_SETTINGS = {
   ignoreCodeBlocks: true,
   ignoreInteractive: true,
   exitMenuItem: true,
-  deleteLineMenuItem: true
+  deleteLineMenuItem: true,
+  adaptiveMenuOrder: true
 };
 var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
   constructor(app, plugin) {
@@ -158,6 +163,7 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     toggle(s.ignoreInteractiveName, s.ignoreInteractiveDesc, "ignoreInteractive");
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
+    toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
   }
 };
 
@@ -412,6 +418,259 @@ function renderedText(root, node, offset) {
   return { before, all };
 }
 
+// src/adaptive-menu.ts
+var import_obsidian2 = require("obsidian");
+
+// src/menu-order.ts
+function decideDirection(clickY, rect, tolerance = 4) {
+  if (!Number.isFinite(clickY) || !(rect.height > 0)) return "unknown";
+  if (rect.bottom <= clickY + tolerance && rect.top < clickY - tolerance) return "up";
+  if (rect.top >= clickY - tolerance && rect.bottom > clickY + tolerance) return "down";
+  return "unknown";
+}
+function isNearPosition(a, b, maxDistance = 24) {
+  return Math.abs(a.x - b.x) <= maxDistance && Math.abs(a.y - b.y) <= maxDistance;
+}
+var ITEM_CLASS = "menu-item";
+function elementChildren(el) {
+  return Array.from(el.children);
+}
+function hasDirectItems(el) {
+  return elementChildren(el).some((c) => c.classList.contains(ITEM_CLASS));
+}
+function findListContainer(menuEl) {
+  let el = menuEl;
+  for (let depth = 0; depth < 4; depth++) {
+    const children = elementChildren(el);
+    if (!children.length) return null;
+    if (children.some((c) => c.classList.contains(ITEM_CLASS) || hasDirectItems(c))) return el;
+    const holders = children.filter((c) => c.querySelector("." + ITEM_CLASS));
+    if (holders.length !== 1) return null;
+    el = holders[0];
+  }
+  return null;
+}
+function reverseMenuDom(menuEl) {
+  const list = findListContainer(menuEl);
+  if (!list) return false;
+  reverseChildren(list);
+  for (const child of elementChildren(list)) {
+    if (!child.classList.contains(ITEM_CLASS) && hasDirectItems(child)) reverseChildren(child);
+  }
+  return true;
+}
+function reverseChildren(el) {
+  const nodes = Array.from(el.childNodes);
+  for (let i = nodes.length - 1; i >= 0; i--) el.appendChild(nodes[i]);
+}
+function menuItemElements(menuEl) {
+  return Array.from(menuEl.querySelectorAll("." + ITEM_CLASS));
+}
+function sortItemsByDom(items, menuEl) {
+  const order = /* @__PURE__ */ new Map();
+  Array.from(menuEl.querySelectorAll("*")).forEach((el, i) => order.set(el, i));
+  const keyed = [];
+  const seen = /* @__PURE__ */ new Set();
+  let itemCount = 0;
+  for (const item of items) {
+    const dom = item.dom;
+    const idx = dom ? order.get(dom) : void 0;
+    if (idx === void 0 || seen.has(idx)) return null;
+    seen.add(idx);
+    if (dom.classList.contains(ITEM_CLASS)) itemCount++;
+    keyed.push({ item, idx });
+  }
+  if (itemCount !== menuItemElements(menuEl).length) return null;
+  keyed.sort((a, b) => a.idx - b.idx);
+  return keyed.map((k) => k.item);
+}
+var NOTE_SELECTOR = ".markdown-source-view, .markdown-reading-view, .markdown-preview-view";
+var EXCLUDE_SELECTOR = [
+  ".modal-container",
+  ".mod-sidedock",
+  ".workspace-tab-header-container",
+  ".view-header",
+  ".menu"
+].join(",");
+function isNoteContextTarget(target) {
+  if (!target || typeof target.closest !== "function") return false;
+  return !!target.closest(NOTE_SELECTOR) && !target.closest(EXCLUDE_SELECTOR);
+}
+function isRightClickPress(evt, isMac) {
+  if (evt.pointerType === "touch" || evt.pointerType === "pen") return false;
+  return evt.button === 2 || isMac && evt.button === 0 && evt.ctrlKey;
+}
+
+// src/adaptive-menu.ts
+var REVERSED_CLASS = "clickedit-menu-reversed";
+var SHOW_TIMEOUT = 1500;
+var HOLD_TIMEOUT = 1e4;
+var AdaptiveMenuOrder = class {
+  constructor(isEnabled) {
+    this.isEnabled = isEnabled;
+    this.active = false;
+    this.rightClick = null;
+    this.restorers = [];
+    /** 処理済みのメニュー（同じメニューを二重に判定・反転しない） */
+    this.handled = /* @__PURE__ */ new WeakSet();
+    /** 現在反転しているメニュー（プラグイン無効化時に元へ戻す） */
+    this.reversed = /* @__PURE__ */ new Set();
+  }
+  /** プラグインの onload から呼ぶ。後始末は plugin の unload で自動的に行われる */
+  attach(plugin) {
+    this.active = true;
+    this.patch("showAtPosition", (menu, args) => this.afterShow(menu, args[0]));
+    this.patch("showAtMouseEvent", (menu, args) => {
+      const evt = args[0];
+      this.afterShow(menu, evt ? { x: evt.clientX, y: evt.clientY } : void 0);
+    });
+    this.registerWindow(plugin, window);
+    plugin.registerEvent(
+      plugin.app.workspace.on("window-open", (win) => this.registerWindow(plugin, win.win))
+    );
+    plugin.register(() => this.detach());
+  }
+  detach() {
+    this.active = false;
+    this.rightClick = null;
+    for (const restore of this.restorers) restore();
+    this.restorers = [];
+    for (const menu of Array.from(this.reversed)) this.setReversed(menu, false);
+    this.reversed.clear();
+  }
+  registerWindow(plugin, win) {
+    plugin.registerDomEvent(win, "mousedown", (evt) => this.onMouseDown(evt), true);
+    plugin.registerDomEvent(win, "contextmenu", (evt) => this.onContextMenu(evt), true);
+  }
+  onMouseDown(evt) {
+    var _a;
+    const target = asElement(evt.target);
+    if (!isRightClickPress(evt, import_obsidian2.Platform.isMacOS)) {
+      this.rightClick = null;
+      return;
+    }
+    this.rightClick = {
+      doc: (_a = target == null ? void 0 : target.ownerDocument) != null ? _a : document,
+      x: evt.clientX,
+      y: evt.clientY,
+      target,
+      time: Date.now(),
+      contextMenu: false
+    };
+  }
+  onContextMenu(evt) {
+    const rc = this.rightClick;
+    const target = asElement(evt.target);
+    if (!rc || rc.contextMenu || Date.now() - rc.time > HOLD_TIMEOUT || target && target.ownerDocument !== rc.doc) {
+      this.rightClick = null;
+      return;
+    }
+    rc.x = evt.clientX;
+    rc.y = evt.clientY;
+    rc.target = target != null ? target : rc.target;
+    rc.time = Date.now();
+    rc.contextMenu = true;
+  }
+  /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
+  patch(name, after) {
+    const proto = import_obsidian2.Menu.prototype;
+    const original = proto[name];
+    if (typeof original !== "function") return;
+    const self = this;
+    const wrapper = function(...args) {
+      const result = original.apply(this, args);
+      if (self.active) {
+        try {
+          after(this, args);
+        } catch (e) {
+          console.error("[ClickEdit Enhanced] adaptive menu order:", e);
+        }
+      }
+      return result;
+    };
+    proto[name] = wrapper;
+    this.restorers.push(() => {
+      if (proto[name] === wrapper) proto[name] = original;
+    });
+  }
+  afterShow(menu, pos) {
+    if (this.handled.has(menu)) return;
+    const rc = this.rightClick;
+    if (!rc) return;
+    if (Date.now() - rc.time > (rc.contextMenu ? SHOW_TIMEOUT : HOLD_TIMEOUT)) {
+      this.rightClick = null;
+      return;
+    }
+    const m = menu;
+    const dom = m.dom;
+    if (!dom || typeof dom.getBoundingClientRect !== "function" || !dom.isConnected) return;
+    if (!dom.classList.contains("menu") || dom.ownerDocument !== rc.doc) return;
+    if (pos && !isNearPosition(pos, rc)) return;
+    if (m.parentMenu) return;
+    this.rightClick = null;
+    this.handled.add(menu);
+    if (!this.isEnabled() || !isNoteContextTarget(rc.target)) return;
+    const clickY = rc.y;
+    this.applyDirection(menu, dom, clickY, true);
+    const win = dom.ownerDocument.defaultView;
+    win == null ? void 0 : win.requestAnimationFrame(() => {
+      if (this.active && dom.isConnected) this.applyDirection(menu, dom, clickY, false);
+    });
+  }
+  applyDirection(menu, dom, clickY, first) {
+    const dir = decideDirection(clickY, dom.getBoundingClientRect());
+    if (dir === "unknown") {
+      if (first) this.setReversed(menu, false);
+      return;
+    }
+    this.setReversed(menu, dir === "up");
+  }
+  /** 並び順を反転した状態／通常の状態にする。現在の状態と同じなら何もしない（二重反転の防止） */
+  setReversed(menu, want) {
+    const m = menu;
+    const dom = m.dom;
+    const current = this.reversed.has(menu);
+    if (!dom || current === want) return;
+    if (!dom.isConnected && want) return;
+    const items = m.items;
+    if (!Array.isArray(items)) return;
+    if (!reverseMenuDom(dom)) return;
+    const sorted = sortItemsByDom(items, dom);
+    if (!sorted) {
+      reverseMenuDom(dom);
+      return;
+    }
+    const selectedItem = typeof m.selected === "number" ? items[m.selected] : void 0;
+    items.splice(0, items.length, ...sorted);
+    if (selectedItem !== void 0) m.selected = items.indexOf(selectedItem);
+    dom.classList.toggle(REVERSED_CLASS, want);
+    if (want) {
+      this.reversed.add(menu);
+      scrollToEnd(dom);
+    } else {
+      this.reversed.delete(menu);
+    }
+    this.pruneClosed();
+  }
+  /** 閉じられたメニューの記録を捨てる */
+  pruneClosed() {
+    this.reversed.forEach((menu) => {
+      const dom = menu.dom;
+      if (!dom || !dom.isConnected) this.reversed.delete(menu);
+    });
+  }
+};
+function scrollToEnd(menuEl) {
+  const candidates = [menuEl, ...Array.from(menuEl.querySelectorAll(":scope > *"))];
+  for (const el of candidates) {
+    if (el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
+  }
+}
+function asElement(target) {
+  const el = target;
+  return el && typeof el.closest === "function" ? el : null;
+}
+
 // src/main.ts
 var TRIPLE_CLICK_WAIT = 350;
 var INTERACTIVE_SELECTOR = [
@@ -442,7 +701,7 @@ var INTERACTIVE_SELECTOR = [
   ".footnote-backref"
 ].join(",");
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian2.Plugin {
+var ClickEditPlugin = class extends import_obsidian3.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -460,19 +719,20 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian2.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian3.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
     });
     this.registerDocument(document);
+    new AdaptiveMenuOrder(() => this.settings.adaptiveMenuOrder).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian2.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian3.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -536,7 +796,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian2.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian3.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -836,7 +1096,7 @@ var ClickEditPlugin = class extends import_obsidian2.Plugin {
     if (evt.key !== "Escape" || evt.defaultPrevented) return;
     if (evt.isComposing || evt.keyCode === 229) return;
     if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian2.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
     if (!view || view.getMode() !== "source") return;
     const target = evt.target;
     if (!target || !view.contentEl.contains(target)) return;
