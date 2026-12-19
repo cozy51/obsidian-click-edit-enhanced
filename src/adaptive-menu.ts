@@ -236,6 +236,21 @@ export class AdaptiveMenuOrder {
 }
 
 /**
+ * メニューの項目配列（キーボード操作の順序）を、現在の DOM の表示順に合わせる。
+ * 対応が取れない場合は何もしない。
+ */
+export function syncItemsToDom(menu: Menu, menuEl: Element): void {
+	const m = menu as unknown as MenuInternals;
+	const items = m.items;
+	if (!Array.isArray(items)) return;
+	const sorted = sortItemsByDom(items as MenuItemLike[], menuEl);
+	if (!sorted) return;
+	const selectedItem = typeof m.selected === "number" ? items[m.selected] : undefined;
+	items.splice(0, items.length, ...sorted);
+	if (selectedItem !== undefined) m.selected = items.indexOf(selectedItem);
+}
+
+/**
  * メニュー内にスクロールがある場合、逆順にしたときは末尾（カーソル側）を表示する。
  * 先頭項目（反転後は最下部）が見える状態にして、操作性を保つ。
  */

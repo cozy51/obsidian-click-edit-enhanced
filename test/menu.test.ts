@@ -6,10 +6,11 @@ import {
 	isNoteContextTarget,
 	isRightClickPress,
 	menuItemElements,
+	placeOwnItems,
 	reverseMenuDom,
 	sortItemsByDom,
 } from "../src/menu-order";
-import { AdaptiveMenuOrder, REVERSED_CLASS } from "../src/adaptive-menu";
+import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "../src/adaptive-menu";
 // esbuild の alias により src 側の "obsidian" も同じ代替モジュールを指す
 import { layout, Menu, Platform, Plugin } from "./obsidian-stub";
 
@@ -116,6 +117,35 @@ eq("項目配列を表示順に並べる", sortItemsByDom(objs, flat2)?.map((o) 
 eq("項目配列が DOM と対応しない場合は null", sortItemsByDom(objs.slice(1), flat2), null);
 eq("dom のない項目がある場合は null", sortItemsByDom([...objs, { dom: undefined, name: "x" }], flat2), null);
 
+// ClickEdit 自身の項目の配置（main.ts の右クリックメニュー処理）
+const seq = (el: Element) => Array.from(el.children).map((c) => (c.classList.contains("menu-separator") ? "|" : c.textContent));
+{
+	const g = build(`<div class="menu-item">行を削除</div><div class="menu-item">編集モードを終了</div>`);
+	const [del, exit] = Array.from(g.children) as HTMLElement[];
+	placeOwnItems([exit, del], false);
+	eq("自分の項目：通常は先頭から順に区切り線付き", seq(g), ["編集モードを終了", "|", "行を削除"]);
+}
+{
+	// 逆順にした後のグループ（反転で 行を削除, 編集モードを終了 の順になっている）
+	const g = build(`<div class="menu-item">行を削除</div><div class="menu-item">編集モードを終了</div>`);
+	const [del, exit] = Array.from(g.children) as HTMLElement[];
+	placeOwnItems([exit, del], true);
+	eq("自分の項目：逆順では「編集モードを終了」が最下部", seq(g), ["行を削除", "|", "編集モードを終了"]);
+	placeOwnItems([exit, del], true);
+	eq("自分の項目：繰り返しても区切り線が増えない", seq(g), ["行を削除", "|", "編集モードを終了"]);
+}
+{
+	// 項目がメニュー直下に並ぶ構造（逆順済み）
+	const f = build(`<div class="menu-item">C</div><div class="menu-separator"></div><div class="menu-item">B</div><div class="menu-item">行を削除</div><div class="menu-item">編集モードを終了</div>`);
+	const exit = f.children[4] as HTMLElement;
+	const del = f.children[3] as HTMLElement;
+	placeOwnItems([exit, del], true);
+	eq("自分の項目：直下構造・逆順", seq(f), ["C", "|", "B", "|", "行を削除", "|", "編集モードを終了"]);
+	const f2 = build(`<div class="menu-item">B</div><div class="menu-item">編集モードを終了</div><div class="menu-item">行を削除</div><div class="menu-separator"></div><div class="menu-item">C</div>`);
+	placeOwnItems([f2.children[1] as HTMLElement, f2.children[2] as HTMLElement], false);
+	eq("自分の項目：直下構造・通常", seq(f2), ["編集モードを終了", "|", "行を削除", "|", "B", "|", "C"]);
+}
+
 // ------------------------------------------------------------------
 // Obsidian の Menu を模した結合テスト
 // ------------------------------------------------------------------
@@ -196,6 +226,27 @@ eq("No.7 Enter で表示上の先頭（お気に入りから挿入）が実行�
 m.showAtPosition({ x: 100, y: 700 });
 eq("再表示で二重反転しない", visual(m), REVERSED);
 m.hide();
+
+// 実機で発生した不具合の再現：メニュー表示後（setTimeout）に自分の項目を配置し直す処理が、
+// 逆順を打ち消して「編集モードを終了」が最下部にならなかった
+for (const mode of ["up", "down"] as const) {
+	const mm = openMenu($("note"), mode === "up" ? 700 : 50, mode);
+	const own = mm.items.filter((i) => i.dom.textContent === TITLES[0] || i.dom.textContent === TITLES[1]);
+	own.sort((a, b) => TITLES.indexOf(a.dom.textContent!) - TITLES.indexOf(b.dom.textContent!));
+	const reversed = mm.dom.classList.contains(REVERSED_CLASS);
+	placeOwnItems(own.map((i) => i.dom), reversed);
+	if (reversed) syncItemsToDom(mm as never, mm.dom);
+	const v = visual(mm);
+	if (mode === "up") {
+		eq("不具合再現 逆順：最下部が「編集モードを終了」", v[v.length - 1], TITLES[0]);
+		eq("不具合再現 逆順：その上が「行を削除」", v[v.length - 2], TITLES[1]);
+		eq("不具合再現 逆順：区切り線", layoutOf(mm), ["お気に入りから挿入", "|", "その他の項目,リンクを追加", "|", "行を削除,|,編集モードを終了"].map((x) => x.replace(/,\|,/, ",,")));
+	} else {
+		eq("不具合再現 通常：先頭が「編集モードを終了」", v[0], TITLES[0]);
+	}
+	eq(`不具合再現 ${mode}：キーボード順 = 表示順`, keyboardOrder(mm), v);
+	mm.hide();
+}
 
 // No.3 中央：実際の展開方向に従う
 m = openMenu($("reading"), 400, "down");

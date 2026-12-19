@@ -500,6 +500,44 @@ function isRightClickPress(evt, isMac) {
   if (evt.pointerType === "touch" || evt.pointerType === "pen") return false;
   return evt.button === 2 || isMac && evt.button === 0 && evt.ctrlKey;
 }
+function createSeparator(ref) {
+  const sep = ref.ownerDocument.createElement("div");
+  sep.className = "menu-separator";
+  return sep;
+}
+function isSeparator(el) {
+  return !!el && el.classList.contains("menu-separator");
+}
+function placeOwnItems(doms, reversed) {
+  const items = doms.filter((d) => !!d.parentElement);
+  if (!items.length) return;
+  const parent = items[0].parentElement;
+  if (items.some((d) => d.parentElement !== parent)) return;
+  if (reversed) {
+    for (let i = items.length - 1; i >= 0; i--) parent.appendChild(items[i]);
+  } else {
+    let ref = parent.firstElementChild;
+    for (const d of items) {
+      if (d !== ref) parent.insertBefore(d, ref);
+      ref = d.nextElementSibling;
+    }
+  }
+  if (reversed) {
+    const first = items[items.length - 1];
+    const prev = first.previousElementSibling;
+    if (prev && !isSeparator(prev)) parent.insertBefore(createSeparator(first), first);
+  } else {
+    const last = items[items.length - 1];
+    const next = last.nextElementSibling;
+    if (next && !isSeparator(next)) parent.insertBefore(createSeparator(last), next);
+  }
+  for (let i = 0; i < items.length - 1; i++) {
+    const [upper, lower] = reversed ? [items[i + 1], items[i]] : [items[i], items[i + 1]];
+    if (upper.nextElementSibling === lower) parent.insertBefore(createSeparator(upper), lower);
+  }
+  const edge = reversed ? parent.firstElementChild : parent.lastElementChild;
+  if (edge && !items.includes(edge) && isSeparator(edge)) edge.remove();
+}
 
 // src/adaptive-menu.ts
 var REVERSED_CLASS = "clickedit-menu-reversed";
@@ -660,6 +698,16 @@ var AdaptiveMenuOrder = class {
     });
   }
 };
+function syncItemsToDom(menu, menuEl) {
+  const m = menu;
+  const items = m.items;
+  if (!Array.isArray(items)) return;
+  const sorted = sortItemsByDom(items, menuEl);
+  if (!sorted) return;
+  const selectedItem = typeof m.selected === "number" ? items[m.selected] : void 0;
+  items.splice(0, items.length, ...sorted);
+  if (selectedItem !== void 0) m.selected = items.indexOf(selectedItem);
+}
 function scrollToEnd(menuEl) {
   const candidates = [menuEl, ...Array.from(menuEl.querySelectorAll(":scope > *"))];
   for (const el of candidates) {
@@ -1147,29 +1195,10 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
     window.setTimeout(() => {
       const doms = items.map((item) => item.dom).filter((d) => !!d && !!d.parentElement);
       if (!doms.length) return;
-      const parent = doms[0].parentElement;
-      let ref = parent.firstElementChild;
-      for (const d of doms) {
-        if (d !== ref) parent.insertBefore(d, ref);
-        ref = d.nextElementSibling;
-      }
-      const lastDom = doms[doms.length - 1];
-      const next = lastDom.nextElementSibling;
-      if (next && !next.classList.contains("menu-separator")) {
-        const sep = lastDom.ownerDocument.createElement("div");
-        sep.className = "menu-separator";
-        parent.insertBefore(sep, next);
-      }
-      for (let i = 0; i < doms.length - 1; i++) {
-        const between = doms[i].nextElementSibling;
-        if (between === doms[i + 1]) {
-          const sep = doms[i].ownerDocument.createElement("div");
-          sep.className = "menu-separator";
-          parent.insertBefore(sep, doms[i + 1]);
-        }
-      }
-      const last = parent.lastElementChild;
-      if (last && !doms.includes(last) && last.classList.contains("menu-separator")) last.remove();
+      const menuEl = doms[0].closest(".menu");
+      const reversed = !!menuEl && menuEl.classList.contains(REVERSED_CLASS);
+      placeOwnItems(doms, reversed);
+      if (reversed && menuEl) syncItemsToDom(menu, menuEl);
     }, 0);
   }
   /**
