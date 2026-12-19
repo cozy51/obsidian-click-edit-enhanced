@@ -4,6 +4,7 @@ import { ClickEditSettings, ClickEditSettingTab, DEFAULT_SETTINGS } from "./sett
 import { locateNear, SourcePos } from "./locate";
 import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
+import { AdaptiveMenuOrder } from "./adaptive-menu";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
 interface ClickInfo {
@@ -82,6 +83,9 @@ export default class ClickEditPlugin extends Plugin {
 		});
 
 		this.registerDocument(document);
+
+		// 右クリックメニューの自動逆順表示（独立したモジュール。設定は表示のたびに参照するので即時反映される）
+		new AdaptiveMenuOrder(() => this.settings.adaptiveMenuOrder).attach(this);
 		this.registerEvent(
 			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
 		);

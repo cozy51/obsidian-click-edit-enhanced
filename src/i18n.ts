@@ -32,6 +32,9 @@ const en = {
 	deleteLineMenuDesc:
 		"Add \"Delete line\" below \"Exit edit mode\" in the editor's right-click menu. Works the same as Ctrl+Shift+K.",
 	deleteLineMenuItem: "Delete line",
+	adaptiveMenuName: "Adaptive context menu order",
+	adaptiveMenuDesc:
+		"Reverse the order of context menu items when the menu opens above the cursor, keeping the first item closest to the cursor.",
 };
 
 export type Strings = typeof en;
@@ -65,6 +68,9 @@ const ja: Strings = {
 	deleteLineMenuDesc:
 		"エディタの右クリックメニューの「編集モードを終了」の下に「行を削除」を追加します。Ctrl+Shift+K と同じ動作です。",
 	deleteLineMenuItem: "行を削除",
+	adaptiveMenuName: "右クリックメニューの自動逆順表示",
+	adaptiveMenuDesc:
+		"右クリックメニューがカーソルより上方向に表示される場合、項目の並び順を反転し、先頭項目をカーソルの近くに配置します。",
 };
 
 const locales: Record<string, Strings> = { en, ja };
