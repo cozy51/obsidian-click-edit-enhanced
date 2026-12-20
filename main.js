@@ -67,7 +67,7 @@ var en = {
   deleteLineMenuDesc: `Add "Delete line" below "Exit edit mode" in the editor's right-click menu. Works the same as Ctrl+Shift+K.`,
   deleteLineMenuItem: "Delete line",
   adaptiveMenuName: "Adaptive context menu order",
-  adaptiveMenuDesc: "Reverse the order of context menu items when the menu opens above the cursor, keeping the first item closest to the cursor."
+  adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor."
 };
 var ja = {
   doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
@@ -96,7 +96,7 @@ var ja = {
   deleteLineMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u306E\u4E0B\u306B\u300C\u884C\u3092\u524A\u9664\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002Ctrl+Shift+K \u3068\u540C\u3058\u52D5\u4F5C\u3067\u3059\u3002",
   deleteLineMenuItem: "\u884C\u3092\u524A\u9664",
   adaptiveMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u81EA\u52D5\u9006\u9806\u8868\u793A",
-  adaptiveMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002"
+  adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002"
 };
 var locales = { en, ja };
 function currentLanguage() {
@@ -485,16 +485,19 @@ function sortItemsByDom(items, menuEl) {
   return keyed.map((k) => k.item);
 }
 var NOTE_SELECTOR = ".markdown-source-view, .markdown-reading-view, .markdown-preview-view";
-var EXCLUDE_SELECTOR = [
+var LEFT_SIDEBAR_SELECTOR = ".mod-left-split .workspace-leaf-content";
+var COMMON_EXCLUDE_SELECTOR = [
   ".modal-container",
-  ".mod-sidedock",
   ".workspace-tab-header-container",
   ".view-header",
   ".menu"
 ].join(",");
-function isNoteContextTarget(target) {
+var NOTE_EXCLUDE_SELECTOR = ".mod-sidedock";
+function isAdaptiveMenuTarget(target) {
   if (!target || typeof target.closest !== "function") return false;
-  return !!target.closest(NOTE_SELECTOR) && !target.closest(EXCLUDE_SELECTOR);
+  if (target.closest(COMMON_EXCLUDE_SELECTOR)) return false;
+  if (target.closest(LEFT_SIDEBAR_SELECTOR)) return true;
+  return !!target.closest(NOTE_SELECTOR) && !target.closest(NOTE_EXCLUDE_SELECTOR);
 }
 function isRightClickPress(evt, isMac) {
   if (evt.pointerType === "touch" || evt.pointerType === "pen") return false;
@@ -647,7 +650,7 @@ var AdaptiveMenuOrder = class {
     if (m.parentMenu) return;
     this.rightClick = null;
     this.handled.add(menu);
-    if (!this.isEnabled() || !isNoteContextTarget(rc.target)) return;
+    if (!this.isEnabled() || !isAdaptiveMenuTarget(rc.target)) return;
     const clickY = rc.y;
     this.applyDirection(menu, dom, clickY, true);
     const win = dom.ownerDocument.defaultView;

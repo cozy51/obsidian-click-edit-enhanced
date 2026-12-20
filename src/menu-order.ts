@@ -125,19 +125,28 @@ export function sortItemsByDom<T extends { dom?: unknown }>(items: T[], menuEl: 
 
 /** 自動逆順表示の対象とする「ノート内」の要素 */
 const NOTE_SELECTOR = ".markdown-source-view, .markdown-reading-view, .markdown-preview-view";
-/** ノートの表示要素でも対象外とする場所（設定画面などのモーダル、サイドバー、タブ見出し） */
-const EXCLUDE_SELECTOR = [
+/** 自動逆順表示の対象とする左サイドバー（ファイルエクスプローラー・ブックマーク・検索など）の表示領域 */
+const LEFT_SIDEBAR_SELECTOR = ".mod-left-split .workspace-leaf-content";
+/** 対象外とする場所（設定画面などのモーダル、タブ見出し、ビューのヘッダー、メニュー自身） */
+const COMMON_EXCLUDE_SELECTOR = [
 	".modal-container",
-	".mod-sidedock",
 	".workspace-tab-header-container",
 	".view-header",
 	".menu",
 ].join(",");
+/** ノート本文として扱わない場所（サイドバー。左サイドバーは別途判定する） */
+const NOTE_EXCLUDE_SELECTOR = ".mod-sidedock";
 
-/** 右クリックした要素が、自動逆順表示の対象（ノート本文）か */
-export function isNoteContextTarget(target: Element | null): boolean {
+/**
+ * 右クリックした要素が、自動逆順表示の対象か。
+ * - ノート本文（閲覧モード・ライブプレビュー・ソースモード）
+ * - 左サイドバーのビュー（ファイルエクスプローラーなど）
+ */
+export function isAdaptiveMenuTarget(target: Element | null): boolean {
 	if (!target || typeof target.closest !== "function") return false;
-	return !!target.closest(NOTE_SELECTOR) && !target.closest(EXCLUDE_SELECTOR);
+	if (target.closest(COMMON_EXCLUDE_SELECTOR)) return false;
+	if (target.closest(LEFT_SIDEBAR_SELECTOR)) return true;
+	return !!target.closest(NOTE_SELECTOR) && !target.closest(NOTE_EXCLUDE_SELECTOR);
 }
 
 /** マウスボタンの押下が「右クリック」か（macOS の Ctrl+クリックを含む。タッチの長押しは含まない） */

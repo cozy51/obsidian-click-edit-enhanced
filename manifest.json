@@ -1,7 +1,7 @@
 {
   "id": "clickedit-enhanced",
   "name": "ClickEdit Enhanced",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minAppVersion": "1.4.0",
   "description": "Double-click a note in Reading mode to start editing. Triple-click for source mode. Press Escape to return to Reading mode. Choose where the cursor lands.",
   "author": "cozy51",
