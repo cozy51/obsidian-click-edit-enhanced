@@ -1,7 +1,7 @@
 /**
  * 右クリックメニューの自動逆順表示。
  *
- * ノート内で右クリックして表示されたメニューが、カーソルより上方向に展開された場合だけ、
+ * ノート内または左サイドバーで右クリックして表示されたメニューが、カーソルより上方向に展開された場合だけ、
  * 項目の並び順を反転して、先頭項目がカーソルの近くに来るようにする。
  *
  * しくみ:
@@ -18,7 +18,7 @@ import { Menu, MenuPositionDef, Platform, Plugin, WorkspaceWindow } from "obsidi
 import {
 	decideDirection,
 	isNearPosition,
-	isNoteContextTarget,
+	isAdaptiveMenuTarget,
 	isRightClickPress,
 	reverseMenuDom,
 	sortItemsByDom,
@@ -173,7 +173,7 @@ export class AdaptiveMenuOrder {
 
 		this.rightClick = null;
 		this.handled.add(menu);
-		if (!this.isEnabled() || !isNoteContextTarget(rc.target)) return;
+		if (!this.isEnabled() || !isAdaptiveMenuTarget(rc.target)) return;
 
 		const clickY = rc.y;
 		this.applyDirection(menu, dom, clickY, true);

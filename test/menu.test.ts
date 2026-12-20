@@ -3,7 +3,7 @@ import {
 	decideDirection,
 	findListContainer,
 	isNearPosition,
-	isNoteContextTarget,
+	isAdaptiveMenuTarget,
 	isRightClickPress,
 	menuItemElements,
 	placeOwnItems,
@@ -33,7 +33,21 @@ const dom = new JSDOM(
 			</div>
 		</div>
 	</div>
-	<div class="workspace-split mod-sidedock mod-left-split"><div class="nav-files-container"><div id="files">file</div></div></div>
+	<div class="workspace-split mod-sidedock mod-left-split">
+		<div class="workspace-tab-header-container"><div id="ltab">tab</div></div>
+		<div class="workspace-leaf-content" data-type="file-explorer">
+			<div class="nav-header"><div id="lnav">nav</div></div>
+			<div class="view-content"><div class="nav-files-container"><div id="files">file</div></div></div>
+		</div>
+		<div class="workspace-leaf-content" data-type="markdown">
+			<div class="view-header"><div id="lheader">title</div></div>
+			<div class="view-content"><div class="markdown-reading-view"><p id="lnote">text</p></div></div>
+		</div>
+	</div>
+	<div class="workspace-split mod-sidedock mod-right-split">
+		<div class="workspace-leaf-content" data-type="outline"><div class="view-content"><div id="outline">h1</div></div></div>
+		<div class="workspace-leaf-content" data-type="markdown"><div class="markdown-reading-view"><p id="rnote">text</p></div></div>
+	</div>
 	<div class="modal-container"><div class="markdown-preview-view"><p id="modal">readme</p></div></div>
 	</body>`,
 	{ pretendToBeVisual: true }
@@ -67,13 +81,19 @@ eq("macOS の Ctrl+クリック", isRightClickPress({ button: 0, ctrlKey: true }
 eq("Windows の Ctrl+クリックは対象外", isRightClickPress({ button: 0, ctrlKey: true }, false), false);
 eq("タッチの長押しは対象外", isRightClickPress({ button: 2, ctrlKey: false, pointerType: "touch" }, false), false);
 
-eq("ソースモード・ライブプレビュー", isNoteContextTarget($("note")), true);
-eq("閲覧モード", isNoteContextTarget($("reading")), true);
-eq("ファイルエクスプローラーは対象外", isNoteContextTarget($("files")), false);
-eq("タブ見出しは対象外", isNoteContextTarget($("tab")), false);
-eq("ビューのヘッダーは対象外", isNoteContextTarget($("header")), false);
-eq("設定画面などのモーダルは対象外", isNoteContextTarget($("modal")), false);
-eq("要素なし", isNoteContextTarget(null), false);
+eq("ソースモード・ライブプレビュー", isAdaptiveMenuTarget($("note")), true);
+eq("閲覧モード", isAdaptiveMenuTarget($("reading")), true);
+eq("左サイドバーのファイルエクスプローラー", isAdaptiveMenuTarget($("files")), true);
+eq("左サイドバーのナビゲーションボタン", isAdaptiveMenuTarget($("lnav")), true);
+eq("左サイドバーで開いたノート", isAdaptiveMenuTarget($("lnote")), true);
+eq("左サイドバーのタブ見出しは対象外", isAdaptiveMenuTarget($("ltab")), false);
+eq("左サイドバーのビューのヘッダーは対象外", isAdaptiveMenuTarget($("lheader")), false);
+eq("右サイドバーは対象外", isAdaptiveMenuTarget($("outline")), false);
+eq("右サイドバーで開いたノートは対象外", isAdaptiveMenuTarget($("rnote")), false);
+eq("タブ見出しは対象外", isAdaptiveMenuTarget($("tab")), false);
+eq("ビューのヘッダーは対象外", isAdaptiveMenuTarget($("header")), false);
+eq("設定画面などのモーダルは対象外", isAdaptiveMenuTarget($("modal")), false);
+eq("要素なし", isAdaptiveMenuTarget(null), false);
 
 function build(html: string): HTMLElement {
 	const el = doc.createElement("div");
@@ -299,9 +319,20 @@ m = openMenu($("note"), 700, "up");
 eq("No.8 設定 ON に戻す → 即時反映", visual(m), REVERSED);
 m.hide();
 
-// No.11 ファイル一覧・タブ・モーダル
+// 左サイドバー（ファイルエクスプローラー）
 m = openMenu($("files"), 700, "up");
-eq("No.11 ファイル一覧で右クリック → 影響なし", visual(m), TITLES);
+eq("左サイドバーのファイル一覧で上方向 → 逆順", visual(m), REVERSED);
+m.hide();
+m = openMenu($("files"), 100, "down");
+eq("左サイドバーのファイル一覧で下方向 → 通常順", visual(m), TITLES);
+m.hide();
+
+// No.11 右サイドバー・タブ・モーダル
+m = openMenu($("outline"), 700, "up");
+eq("No.11 右サイドバーで右クリック → 影響なし", visual(m), TITLES);
+m.hide();
+m = openMenu($("ltab"), 700, "up");
+eq("左サイドバーのタブ見出し → 影響なし", visual(m), TITLES);
 m.hide();
 m = openMenu($("tab"), 700, "up");
 eq("タブの右クリック → 影響なし", visual(m), TITLES);

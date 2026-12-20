@@ -34,7 +34,7 @@ const en = {
 	deleteLineMenuItem: "Delete line",
 	adaptiveMenuName: "Adaptive context menu order",
 	adaptiveMenuDesc:
-		"Reverse the order of context menu items when the menu opens above the cursor, keeping the first item closest to the cursor.",
+		"Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor.",
 };
 
 export type Strings = typeof en;
@@ -70,7 +70,7 @@ const ja: Strings = {
 	deleteLineMenuItem: "行を削除",
 	adaptiveMenuName: "右クリックメニューの自動逆順表示",
 	adaptiveMenuDesc:
-		"右クリックメニューがカーソルより上方向に表示される場合、項目の並び順を反転し、先頭項目をカーソルの近くに配置します。",
+		"ノート本文と左サイドバーの右クリックメニューがカーソルより上方向に表示される場合、項目の並び順を反転し、先頭項目をカーソルの近くに配置します。",
 };
 
 const locales: Record<string, Strings> = { en, ja };
