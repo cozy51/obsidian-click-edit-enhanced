@@ -67,7 +67,9 @@ var en = {
   deleteLineMenuDesc: `Add "Delete line" below "Exit edit mode" in the editor's right-click menu. Works the same as Ctrl+Shift+K.`,
   deleteLineMenuItem: "Delete line",
   adaptiveMenuName: "Adaptive context menu order",
-  adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor."
+  adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor.",
+  pinnedMenuName: "Context menu items to keep near the cursor",
+  pinnedMenuDesc: "Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable."
 };
 var ja = {
   doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
@@ -96,7 +98,9 @@ var ja = {
   deleteLineMenuDesc: "\u30A8\u30C7\u30A3\u30BF\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u300C\u7DE8\u96C6\u30E2\u30FC\u30C9\u3092\u7D42\u4E86\u300D\u306E\u4E0B\u306B\u300C\u884C\u3092\u524A\u9664\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002Ctrl+Shift+K \u3068\u540C\u3058\u52D5\u4F5C\u3067\u3059\u3002",
   deleteLineMenuItem: "\u884C\u3092\u524A\u9664",
   adaptiveMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u81EA\u52D5\u9006\u9806\u8868\u793A",
-  adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002"
+  adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002",
+  pinnedMenuName: "\u30AB\u30FC\u30BD\u30EB\u8FD1\u304F\u306B\u79FB\u52D5\u3059\u308B\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u9805\u76EE",
+  pinnedMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u306B\u6700\u3082\u8FD1\u3044\u9805\u76EE\u306E\u3059\u3050\u96A3\uFF08\u30AB\u30FC\u30BD\u30EB\u304B\u3089 2 \u756A\u76EE\u306E\u4F4D\u7F6E\uFF09\u306B\u79FB\u52D5\u3059\u308B\u9805\u76EE\u540D\u3092 1 \u884C\u306B 1 \u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u8907\u6570\u5165\u529B\u3059\u308B\u3068\u4E0A\u304B\u3089\u9806\u306B 2 \u756A\u76EE\u30013 \u756A\u76EE\u2026\u306B\u4E26\u3073\u307E\u3059\u3002\u7A7A\u6B04\u306B\u3059\u308B\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002"
 };
 var locales = { en, ja };
 function currentLanguage() {
@@ -126,7 +130,8 @@ var DEFAULT_SETTINGS = {
   ignoreInteractive: true,
   exitMenuItem: true,
   deleteLineMenuItem: true,
-  adaptiveMenuOrder: true
+  adaptiveMenuOrder: true,
+  pinnedMenuItems: "Add to Claudian"
 };
 var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
   constructor(app, plugin) {
@@ -164,6 +169,13 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
+    new import_obsidian.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+      ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
+        settings.pinnedMenuItems = v;
+        await this.plugin.saveSettings();
+      });
+      ta.inputEl.rows = 3;
+    });
   }
 };
 
@@ -541,14 +553,74 @@ function placeOwnItems(doms, reversed) {
   const edge = reversed ? parent.firstElementChild : parent.lastElementChild;
   if (edge && !items.includes(edge) && isSeparator(edge)) edge.remove();
 }
+var OWN_ITEM_CLASS = "clickedit-own-item";
+function normalizeTitle(s) {
+  return s.trim().replace(/\s+/g, " ").toLowerCase();
+}
+function menuItemTitle(el) {
+  var _a, _b;
+  const title = (_a = el.querySelector(".menu-item-title")) != null ? _a : el;
+  return ((_b = title.textContent) != null ? _b : "").trim();
+}
+function parsePinnedTitles(text) {
+  return text.split(/\r?\n/).map((s) => s.trim()).filter((s) => s.length > 0);
+}
+function pinItemsNearCursor(menuEl, titles, cursorAtBottom, keyboardItems) {
+  if (!titles.length || !findListContainer(menuEl)) return false;
+  const wanted = titles.map(normalizeTitle);
+  const items = menuItemElements(menuEl);
+  if (cursorAtBottom) items.reverse();
+  const pinned = [];
+  for (const w of wanted) {
+    const el = items.find((e) => normalizeTitle(menuItemTitle(e)) === w && !pinned.includes(e));
+    if (el) pinned.push(el);
+  }
+  if (!pinned.length) return false;
+  const anchor = items.find((e) => !pinned.includes(e) && !e.classList.contains(OWN_ITEM_CLASS));
+  if (!anchor || !anchor.parentElement) return false;
+  let moved = false;
+  let ref = anchor;
+  for (const el of pinned) {
+    const target = cursorAtBottom ? ref : ref.nextSibling;
+    const already = cursorAtBottom ? ref.previousElementSibling === el : ref.nextElementSibling === el;
+    if (!already) {
+      const oldParent = el.parentElement;
+      ref.parentElement.insertBefore(el, target);
+      if (oldParent) removeEmptyGroup(oldParent, keyboardItems);
+      moved = true;
+    }
+    ref = el;
+  }
+  return moved;
+}
+function removeEmptyGroup(group, keyboardItems) {
+  if (group.classList.contains("menu") || group.querySelector("." + ITEM_CLASS)) return;
+  if (!group.classList.contains("menu-group")) return;
+  const prev = group.previousElementSibling;
+  const next = group.nextElementSibling;
+  const sep = isSeparator(prev) ? prev : isSeparator(next) ? next : null;
+  group.remove();
+  if (sep) {
+    sep.remove();
+    if (keyboardItems) {
+      const i = keyboardItems.findIndex((it) => it.dom === sep);
+      if (i >= 0) keyboardItems.splice(i, 1);
+    }
+  }
+}
 
 // src/adaptive-menu.ts
 var REVERSED_CLASS = "clickedit-menu-reversed";
 var SHOW_TIMEOUT = 1500;
 var HOLD_TIMEOUT = 1e4;
 var AdaptiveMenuOrder = class {
-  constructor(isEnabled) {
+  /**
+   * @param isEnabled 自動逆順表示が有効か
+   * @param pinnedTitles カーソルから 2 番目の位置に移動する項目名（空なら移動しない）
+   */
+  constructor(isEnabled, pinnedTitles = () => []) {
     this.isEnabled = isEnabled;
+    this.pinnedTitles = pinnedTitles;
     this.active = false;
     this.rightClick = null;
     this.restorers = [];
@@ -646,13 +718,22 @@ var AdaptiveMenuOrder = class {
     const dom = m.dom;
     if (!dom || typeof dom.getBoundingClientRect !== "function" || !dom.isConnected) return;
     if (!dom.classList.contains("menu") || dom.ownerDocument !== rc.doc) return;
-    if (pos && !isNearPosition(pos, rc)) return;
     if (m.parentMenu) return;
+    const near = !pos || isNearPosition(pos, rc);
+    const adaptive = near && this.isEnabled() && isAdaptiveMenuTarget(rc.target);
+    const pins = this.pinnedTitles();
+    if (!adaptive && !pins.length) {
+      if (!near) return;
+      this.rightClick = null;
+      this.handled.add(menu);
+      return;
+    }
     this.rightClick = null;
     this.handled.add(menu);
-    if (!this.isEnabled() || !isAdaptiveMenuTarget(rc.target)) return;
     const clickY = rc.y;
-    this.applyDirection(menu, dom, clickY, true);
+    if (adaptive) this.applyDirection(menu, dom, clickY, true);
+    if (pins.length) this.pinItems(menu, dom, pins, clickY);
+    if (!adaptive) return;
     const win = dom.ownerDocument.defaultView;
     win == null ? void 0 : win.requestAnimationFrame(() => {
       if (this.active && dom.isConnected) this.applyDirection(menu, dom, clickY, false);
@@ -665,6 +746,15 @@ var AdaptiveMenuOrder = class {
       return;
     }
     this.setReversed(menu, dir === "up");
+  }
+  /** 指定した項目を、カーソル側の端から 2 番目の位置へ移動し、キーボード操作の順序も合わせる */
+  pinItems(menu, dom, titles, clickY) {
+    const m = menu;
+    const items = m.items;
+    if (!Array.isArray(items) || !sortItemsByDom(items, dom)) return;
+    const cursorAtBottom = decideDirection(clickY, dom.getBoundingClientRect()) === "up";
+    if (!pinItemsNearCursor(dom, titles, cursorAtBottom, items)) return;
+    syncItemsToDom(menu, dom);
   }
   /** 並び順を反転した状態／通常の状態にする。現在の状態と同じなら何もしない（二重反転の防止） */
   setReversed(menu, want) {
@@ -776,7 +866,13 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
       });
     });
     this.registerDocument(document);
-    new AdaptiveMenuOrder(() => this.settings.adaptiveMenuOrder).attach(this);
+    new AdaptiveMenuOrder(
+      () => this.settings.adaptiveMenuOrder,
+      () => {
+        var _a;
+        return parsePinnedTitles((_a = this.settings.pinnedMenuItems) != null ? _a : "");
+      }
+    ).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
@@ -1168,6 +1264,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
   // ------------------------------------------------------------------
   /** 右クリックメニューの先頭に「編集モードを終了」「行を削除」を追加する */
   addTopMenuItems(menu, editor, view) {
+    var _a, _b;
     const s = t();
     const items = [];
     if (this.settings.exitMenuItem) {
@@ -1183,6 +1280,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
       });
     }
     if (!items.length) return;
+    for (const item of items) (_b = (_a = item.dom) == null ? void 0 : _a.classList) == null ? void 0 : _b.add(OWN_ITEM_CLASS);
     const m = menu;
     if (Array.isArray(m.items)) {
       const list = m.items;
@@ -1201,7 +1299,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
       const menuEl = doms[0].closest(".menu");
       const reversed = !!menuEl && menuEl.classList.contains(REVERSED_CLASS);
       placeOwnItems(doms, reversed);
-      if (reversed && menuEl) syncItemsToDom(menu, menuEl);
+      if (menuEl) syncItemsToDom(menu, menuEl);
     }, 0);
   }
   /**

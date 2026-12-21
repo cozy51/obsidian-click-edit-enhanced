@@ -20,6 +20,7 @@ import {
 	isNearPosition,
 	isAdaptiveMenuTarget,
 	isRightClickPress,
+	pinItemsNearCursor,
 	reverseMenuDom,
 	sortItemsByDom,
 } from "./menu-order";
@@ -61,7 +62,11 @@ export class AdaptiveMenuOrder {
 	/** 現在反転しているメニュー（プラグイン無効化時に元へ戻す） */
 	private reversed = new Set<Menu>();
 
-	constructor(private isEnabled: () => boolean) {}
+	/**
+	 * @param isEnabled 自動逆順表示が有効か
+	 * @param pinnedTitles カーソルから 2 番目の位置に移動する項目名（空なら移動しない）
+	 */
+	constructor(private isEnabled: () => boolean, private pinnedTitles: () => string[] = () => []) {}
 
 	/** プラグインの onload から呼ぶ。後始末は plugin の unload で自動的に行われる */
 	attach(plugin: Plugin): void {
@@ -166,17 +171,26 @@ export class AdaptiveMenuOrder {
 		// ネイティブメニュー（OS のメニュー）や、構造を認識できない場合は標準動作
 		if (!dom || typeof dom.getBoundingClientRect !== "function" || !dom.isConnected) return;
 		if (!dom.classList.contains("menu") || dom.ownerDocument !== rc.doc) return;
-		// 右クリック位置と無関係な位置に出たメニューは対象外
-		if (pos && !isNearPosition(pos, rc)) return;
 		// サブメニューは対象外
 		if (m.parentMenu) return;
+		// 右クリック位置と無関係な位置に出たメニューは逆順表示の対象外
+		const near = !pos || isNearPosition(pos, rc);
+		const adaptive = near && this.isEnabled() && isAdaptiveMenuTarget(rc.target);
+		const pins = this.pinnedTitles();
+		if (!adaptive && !pins.length) {
+			if (!near) return;
+			this.rightClick = null;
+			this.handled.add(menu);
+			return;
+		}
 
 		this.rightClick = null;
 		this.handled.add(menu);
-		if (!this.isEnabled() || !isAdaptiveMenuTarget(rc.target)) return;
-
 		const clickY = rc.y;
-		this.applyDirection(menu, dom, clickY, true);
+		if (adaptive) this.applyDirection(menu, dom, clickY, true);
+		// よく使う項目をカーソルから 2 番目の位置へ（右クリックメニューならタブ見出しなども対象）
+		if (pins.length) this.pinItems(menu, dom, pins, clickY);
+		if (!adaptive) return;
 		// 位置が後から補正される場合に備えて、次の描画フレームでもう一度だけ確認する
 		const win = dom.ownerDocument.defaultView;
 		win?.requestAnimationFrame(() => {
@@ -192,6 +206,17 @@ export class AdaptiveMenuOrder {
 			return;
 		}
 		this.setReversed(menu, dir === "up");
+	}
+
+	/** 指定した項目を、カーソル側の端から 2 番目の位置へ移動し、キーボード操作の順序も合わせる */
+	private pinItems(menu: Menu, dom: HTMLElement, titles: string[], clickY: number): void {
+		const m = menu as unknown as MenuInternals;
+		const items = m.items;
+		// キーボード操作の順序を表示順と一致させられない場合は移動しない
+		if (!Array.isArray(items) || !sortItemsByDom(items as MenuItemLike[], dom)) return;
+		const cursorAtBottom = decideDirection(clickY, dom.getBoundingClientRect()) === "up";
+		if (!pinItemsNearCursor(dom, titles, cursorAtBottom, items as MenuItemLike[])) return;
+		syncItemsToDom(menu, dom);
 	}
 
 	/** 並び順を反転した状態／通常の状態にする。現在の状態と同じなら何もしない（二重反転の防止） */

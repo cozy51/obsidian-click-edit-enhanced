@@ -214,3 +214,92 @@ export function placeOwnItems(doms: HTMLElement[], reversed: boolean): void {
 	const edge = reversed ? parent.firstElementChild : parent.lastElementChild;
 	if (edge && !items.includes(edge as HTMLElement) && isSeparator(edge)) edge.remove();
 }
+
+/** ClickEdit 自身の項目（「編集モードを終了」「行を削除」）に付けるクラス */
+export const OWN_ITEM_CLASS = "clickedit-own-item";
+
+/** 項目名の比較用（前後の空白と大文字・小文字の違いを無視する） */
+function normalizeTitle(s: string): string {
+	return s.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** メニュー項目の表示名（.menu-item-title があればその文字列） */
+export function menuItemTitle(el: Element): string {
+	const title = el.querySelector(".menu-item-title") ?? el;
+	return (title.textContent ?? "").trim();
+}
+
+/** 設定の文字列（1 行に 1 項目）を項目名の一覧にする */
+export function parsePinnedTitles(text: string): string[] {
+	return text
+		.split(/\r?\n/)
+		.map((s) => s.trim())
+		.filter((s) => s.length > 0);
+}
+
+/**
+ * 指定した項目を、カーソルから 2 番目に近い位置（カーソル側の端にある項目のすぐ隣）へ移動する。
+ * 複数指定した場合は、指定順に 2 番目、3 番目…と並べる。
+ *
+ * - 基準となる「カーソル側の端の項目」は、ClickEdit 自身の項目と、移動対象の項目を除いて数える
+ *   （自身の項目は別途、端に区切り線付きで配置されるため）
+ * - 移動した結果、元のグループが空になった場合は、そのグループと隣の区切り線を取り除く
+ * - 取り除いた区切り線が項目配列（keyboardItems）に含まれていれば、配列からも取り除く
+ *
+ * @param cursorAtBottom メニューの最下部がカーソル側か（上方向に展開している場合）
+ * @returns 移動した場合 true
+ */
+export function pinItemsNearCursor<T extends { dom?: unknown }>(
+	menuEl: Element,
+	titles: string[],
+	cursorAtBottom: boolean,
+	keyboardItems?: T[]
+): boolean {
+	if (!titles.length || !findListContainer(menuEl)) return false;
+	const wanted = titles.map(normalizeTitle);
+	// カーソル側から順に並べた項目
+	const items = menuItemElements(menuEl);
+	if (cursorAtBottom) items.reverse();
+
+	const pinned: Element[] = [];
+	for (const w of wanted) {
+		const el = items.find((e) => normalizeTitle(menuItemTitle(e)) === w && !pinned.includes(e));
+		if (el) pinned.push(el);
+	}
+	if (!pinned.length) return false;
+	const anchor = items.find((e) => !pinned.includes(e) && !e.classList.contains(OWN_ITEM_CLASS));
+	if (!anchor || !anchor.parentElement) return false;
+
+	let moved = false;
+	let ref: Element = anchor;
+	for (const el of pinned) {
+		// カーソルから離れる側に ref の隣へ置く
+		const target = cursorAtBottom ? ref : ref.nextSibling;
+		const already = cursorAtBottom ? ref.previousElementSibling === el : ref.nextElementSibling === el;
+		if (!already) {
+			const oldParent = el.parentElement;
+			ref.parentElement!.insertBefore(el, target);
+			if (oldParent) removeEmptyGroup(oldParent, keyboardItems);
+			moved = true;
+		}
+		ref = el;
+	}
+	return moved;
+}
+
+/** 項目がなくなったグループを、隣の区切り線と一緒に取り除く */
+function removeEmptyGroup<T extends { dom?: unknown }>(group: Element, keyboardItems?: T[]): void {
+	if (group.classList.contains("menu") || group.querySelector("." + ITEM_CLASS)) return;
+	if (!group.classList.contains("menu-group")) return;
+	const prev = group.previousElementSibling;
+	const next = group.nextElementSibling;
+	const sep = isSeparator(prev) ? prev : isSeparator(next) ? next : null;
+	group.remove();
+	if (sep) {
+		sep.remove();
+		if (keyboardItems) {
+			const i = keyboardItems.findIndex((it) => it.dom === sep);
+			if (i >= 0) keyboardItems.splice(i, 1);
+		}
+	}
+}

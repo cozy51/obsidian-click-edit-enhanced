@@ -1,6 +1,6 @@
 {
   "name": "obsidian-click-edit-enhanced",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Double-click a note in Reading mode to start editing, with configurable cursor position.",
   "main": "main.js",
   "scripts": {

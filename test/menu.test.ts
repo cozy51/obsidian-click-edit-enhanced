@@ -6,6 +6,9 @@ import {
 	isAdaptiveMenuTarget,
 	isRightClickPress,
 	menuItemElements,
+	OWN_ITEM_CLASS,
+	parsePinnedTitles,
+	pinItemsNearCursor,
 	placeOwnItems,
 	reverseMenuDom,
 	sortItemsByDom,
@@ -106,6 +109,9 @@ const shape = (el: Element) =>
 		c.classList.contains("menu-separator") ? "|" : c.classList.contains("menu-item") ? c.textContent : `[${Array.from(c.children).map((i) => i.textContent).join(",")}]`
 	);
 
+const layoutOf2 = (el: Element) =>
+	Array.from(el.children).map((c) => (c.classList.contains("menu-separator") ? "|" : Array.from(c.children).map((i) => i.textContent).join(",")));
+
 // 項目がメニュー直下に並ぶ構造
 const flat = build(`<div class="menu-item">A</div><div class="menu-item">B</div><div class="menu-separator"></div><div class="menu-item">C</div>`);
 eq("直下構造：反転", [reverseMenuDom(flat), shape(flat)], [true, ["C", "|", "B", "A"]]);
@@ -164,6 +170,46 @@ const seq = (el: Element) => Array.from(el.children).map((c) => (c.classList.con
 	const f2 = build(`<div class="menu-item">B</div><div class="menu-item">編集モードを終了</div><div class="menu-item">行を削除</div><div class="menu-separator"></div><div class="menu-item">C</div>`);
 	placeOwnItems([f2.children[1] as HTMLElement, f2.children[2] as HTMLElement], false);
 	eq("自分の項目：直下構造・通常", seq(f2), ["編集モードを終了", "|", "行を削除", "|", "B", "|", "C"]);
+}
+
+
+// よく使う項目をカーソルから 2 番目の位置へ移動
+eq("項目名の一覧（空行・前後の空白を除く）", parsePinnedTitles("  Add to Claudian \n\n名前を変更\r\n"), ["Add to Claudian", "名前を変更"]);
+{
+	// タブ見出しのメニュー（下方向に展開）：先頭の「Wikiリンクをコピー」の直下へ
+	const tab = build(`<div class="menu-group"><div class="menu-item"><div class="menu-item-icon"></div><div class="menu-item-title">Wikiリンクをコピー</div></div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item">閉じる</div><div class="menu-item">他を閉じる</div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item"><div class="menu-item-title">Add to Claudian</div></div><div class="menu-item">並べ替えルール</div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item">ファイルを削除</div></div>`);
+	eq("下方向：移動した", pinItemsNearCursor(tab, ["add to claudian "], false), true);
+	eq("下方向：2 番目に配置", layoutOf2(tab), ["Wikiリンクをコピー,Add to Claudian", "|", "閉じる,他を閉じる", "|", "並べ替えルール", "|", "ファイルを削除"]);
+	eq("下方向：繰り返しても変わらない", [pinItemsNearCursor(tab, ["Add to Claudian"], false), layoutOf2(tab)][0], false);
+}
+{
+	// ファイルエクスプローラー（逆順済み・上方向）：最下部の「Wikiリンクをコピー」の直上へ。元のグループが空になれば区切り線ごと除去
+	const fe = build(`<div class="menu-group"><div class="menu-item">削除</div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item">Add to Claudian</div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item">新規タブに開く</div><div class="menu-item">Wikiリンクをコピー</div></div>`);
+	const sepObj = { dom: fe.children[1] };
+	const arr = [sepObj, ...menuItemElements(fe).map((d) => ({ dom: d }))];
+	eq("上方向：移動した", pinItemsNearCursor(fe, ["Add to Claudian"], true, arr), true);
+	eq("上方向：下から 2 番目に配置", layoutOf2(fe), ["削除", "|", "新規タブに開く,Add to Claudian,Wikiリンクをコピー"]);
+	eq("上方向：除去した区切り線を項目配列からも除く", arr.includes(sepObj), false);
+}
+{
+	// 自分の項目は基準から除外。複数指定は指定順
+	const ed = build(`<div class="menu-group"><div class="menu-item ${OWN_ITEM_CLASS}">編集モードを終了</div></div>
+		<div class="menu-separator"></div>
+		<div class="menu-group"><div class="menu-item">切り取り</div><div class="menu-item">コピー</div><div class="menu-item">B</div><div class="menu-item">A</div></div>`);
+	pinItemsNearCursor(ed, ["A", "B", "存在しない項目"], false);
+	eq("自分の項目を除いた先頭の隣へ、指定順に配置", layoutOf2(ed), ["編集モードを終了", "|", "切り取り,A,B,コピー"]);
+	eq("該当なし → 何もしない", pinItemsNearCursor(ed, ["存在しない項目"], false), false);
+	eq("指定なし → 何もしない", pinItemsNearCursor(ed, [], false), false);
 }
 
 // ------------------------------------------------------------------
@@ -437,6 +483,33 @@ async function asyncTests() {
 	eq("他プラグインのラッパーは維持される", otherCalls, 1);
 	eq("無効化後は素通り（標準動作）", visual(m), TITLES);
 	m.hide();
+
+	// よく使う項目の移動（逆順表示の対象外のタブ見出しも含め、右クリックメニュー全般）
+	const plugin3 = new Plugin();
+	const pinSettings = { adaptive: true, pins: ["その他の項目"] };
+	new AdaptiveMenuOrder(() => pinSettings.adaptive, () => pinSettings.pins).attach(plugin3 as never);
+	m = openMenu($("tab"), 50, "down");
+	eq("タブ見出し・下方向：2 番目へ", visual(m), [TITLES[0], TITLES[3], TITLES[1], TITLES[2], TITLES[4]]);
+	eq("タブ見出し：キーボード順 = 表示順", keyboardOrder(m), visual(m));
+	m.hide();
+	m = openMenu($("files"), 700, "up");
+	eq("ファイル一覧・上方向（逆順）：下から 2 番目へ", visual(m), [TITLES[4], TITLES[2], TITLES[1], TITLES[3], TITLES[0]]);
+	eq("ファイル一覧・上方向：キーボード順 = 表示順", keyboardOrder(m), visual(m));
+	m.hide();
+	pinSettings.pins = [TITLES[0]];
+	m = openMenu($("tab"), 700, "up");
+	eq("タブ見出し・上方向（反転なし）：下から 2 番目へ", visual(m), [TITLES[1], TITLES[2], TITLES[3], TITLES[0], TITLES[4]]);
+	eq("タブ見出し・上方向：キーボード順 = 表示順", keyboardOrder(m), visual(m));
+	m.hide();
+	pinSettings.adaptive = false;
+	m = openMenu($("files"), 700, "up");
+	eq("逆順表示 OFF でも移動する", visual(m), [TITLES[1], TITLES[2], TITLES[3], TITLES[0], TITLES[4]]);
+	m.hide();
+	pinSettings.pins = [];
+	m = openMenu($("tab"), 50, "down");
+	eq("項目の指定なし → 標準動作", visual(m), TITLES);
+	m.hide();
+	plugin3.unload();
 
 	console.log(failed ? `${failed} failed` : "all passed");
 	process.exit(failed ? 1 : 0);
