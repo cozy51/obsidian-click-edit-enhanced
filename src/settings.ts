@@ -16,6 +16,8 @@ export interface ClickEditSettings {
 	exitMenuItem: boolean;
 	deleteLineMenuItem: boolean;
 	adaptiveMenuOrder: boolean;
+	/** カーソルから 2 番目の位置に移動する右クリックメニューの項目名（1 行に 1 項目） */
+	pinnedMenuItems: string;
 }
 
 export const DEFAULT_SETTINGS: ClickEditSettings = {
@@ -29,6 +31,7 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	exitMenuItem: true,
 	deleteLineMenuItem: true,
 	adaptiveMenuOrder: true,
+	pinnedMenuItems: "Add to Claudian",
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -91,5 +94,18 @@ export class ClickEditSettingTab extends PluginSettingTab {
 		toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
 		toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
 		toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
+
+		new Setting(containerEl)
+			.setName(s.pinnedMenuName)
+			.setDesc(s.pinnedMenuDesc)
+			.addTextArea((ta) => {
+				ta.setPlaceholder("Add to Claudian")
+					.setValue(settings.pinnedMenuItems)
+					.onChange(async (v) => {
+						settings.pinnedMenuItems = v;
+						await this.plugin.saveSettings();
+					});
+				ta.inputEl.rows = 3;
+			});
 	}
 }

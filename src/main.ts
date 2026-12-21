@@ -5,7 +5,7 @@ import { locateNear, SourcePos } from "./locate";
 import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
 import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-menu";
-import { placeOwnItems } from "./menu-order";
+import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
 interface ClickInfo {
@@ -86,7 +86,10 @@ export default class ClickEditPlugin extends Plugin {
 		this.registerDocument(document);
 
 		// 右クリックメニューの自動逆順表示（独立したモジュール。設定は表示のたびに参照するので即時反映される）
-		new AdaptiveMenuOrder(() => this.settings.adaptiveMenuOrder).attach(this);
+		new AdaptiveMenuOrder(
+			() => this.settings.adaptiveMenuOrder,
+			() => parsePinnedTitles(this.settings.pinnedMenuItems ?? "")
+		).attach(this);
 		this.registerEvent(
 			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
 		);
@@ -567,6 +570,8 @@ export default class ClickEditPlugin extends Plugin {
 			});
 		}
 		if (!items.length) return;
+		// 「カーソル近くに移動する項目」の基準から除外できるよう印を付ける
+		for (const item of items) (item as unknown as { dom?: HTMLElement }).dom?.classList?.add(OWN_ITEM_CLASS);
 
 		// メニュー項目の並びの先頭へ移動（非公開 API のため存在確認しながら行う）
 		const m = menu as unknown as { items?: unknown[]; sections?: string[] };
@@ -593,7 +598,7 @@ export default class ClickEditPlugin extends Plugin {
 			const reversed = !!menuEl && menuEl.classList.contains(REVERSED_CLASS);
 			placeOwnItems(doms, reversed);
 			// キーボードの選択順を、並べ直した後の表示順に合わせる
-			if (reversed && menuEl) syncItemsToDom(menu, menuEl);
+			if (menuEl) syncItemsToDom(menu, menuEl);
 		}, 0);
 	}
 
