@@ -136,3 +136,9 @@ export class Plugin {
 }
 
 export type WorkspaceWindow = { win: Window };
+
+/** src/main.ts を読み込むために必要な最小限の代替 */
+export class MarkdownView {}
+export class PluginSettingTab {}
+export class Setting {}
+export const getLanguage = () => "ja";
