@@ -33,7 +33,7 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 var import_obsidian4 = require("obsidian");
-var import_view = require("@codemirror/view");
+var import_view2 = require("@codemirror/view");
 
 // src/settings.ts
 var import_obsidian2 = require("obsidian");
@@ -1070,6 +1070,51 @@ function asElement(target) {
   return el && typeof el.closest === "function" ? el : null;
 }
 
+// src/escape.ts
+var import_state = require("@codemirror/state");
+var import_view = require("@codemirror/view");
+var POPUP_SELECTOR = ".suggestion-container, .modal-container, .menu";
+var CLOSABLE_SELECTOR = `${POPUP_SELECTOR}, .document-search-container`;
+function escapeExtension(onEscape) {
+  return import_state.Prec.lowest(import_view.keymap.of([{ key: "Escape", run: onEscape }]));
+}
+var EscapeGuard = class {
+  constructor(doc) {
+    this.doc = doc;
+    this.event = null;
+    this.closedAt = -Infinity;
+    this.win = doc.defaultView;
+    this.observer = new this.win.MutationObserver((records) => this.check(records));
+    this.observer.observe(doc.body, { childList: true, subtree: true });
+  }
+  disconnect() {
+    this.observer.disconnect();
+  }
+  /** keydown のキャプチャ段階（エディタより先）で呼ぶ */
+  begin(evt) {
+    this.event = evt.key === "Escape" ? evt : null;
+  }
+  /** この Esc を、閲覧モードに戻る操作として扱ってよいか */
+  allows(evt = this.event) {
+    if (!evt || evt.key !== "Escape") return false;
+    if (evt.isComposing || evt.keyCode === 229) return false;
+    if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return false;
+    if (this.doc.querySelector(POPUP_SELECTOR)) return false;
+    this.check(this.observer.takeRecords());
+    return this.closedAt < evt.timeStamp;
+  }
+  check(records) {
+    for (const record of records) {
+      for (const node of Array.from(record.removedNodes)) {
+        if (node.nodeType === 1 && node.matches(CLOSABLE_SELECTOR)) {
+          this.closedAt = this.win.performance.now();
+          return;
+        }
+      }
+    }
+  }
+};
+
 // src/main.ts
 var TRIPLE_CLICK_WAIT = 350;
 var INTERACTIVE_SELECTOR = [
@@ -1108,6 +1153,8 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
     this.pendingClick = null;
     /** 閲覧モードの各セクション要素と、その描画コンテキスト（行番号の取得に使う） */
     this.sectionContexts = /* @__PURE__ */ new WeakMap();
+    /** ウィンドウ（ポップアウトを含む）ごとの Esc の判定 */
+    this.escapeGuards = /* @__PURE__ */ new WeakMap();
   }
   async onload() {
     await this.loadSettings();
@@ -1124,6 +1171,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
       });
     });
     this.registerDocument(document);
+    this.registerEditorExtension(escapeExtension((cm) => this.onEditorEscape(cm)));
     new AdaptiveMenuOrder(
       () => this.settings.adaptiveMenuOrder,
       () => {
@@ -1155,7 +1203,11 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
   }
   registerDocument(doc) {
     this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
-    this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt));
+    const guard = new EscapeGuard(doc);
+    this.escapeGuards.set(doc, guard);
+    this.register(() => guard.disconnect());
+    this.registerDomEvent(doc, "keydown", (evt) => guard.begin(evt), { capture: true });
+    this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt, guard));
   }
   // ------------------------------------------------------------------
   // 閲覧モード → 編集モード
@@ -1406,7 +1458,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
         const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
         cm.dispatch({
           selection: { anchor: head },
-          effects: scroll ? import_view.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
+          effects: scroll ? import_view2.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
         if (!cm.hasFocus) cm.focus();
         return;
@@ -1480,7 +1532,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
           if (h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
             const { head } = positions(v);
             win.requestAnimationFrame(
-              () => v.dispatch({ effects: import_view.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
+              () => v.dispatch({ effects: import_view2.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
             );
             stop();
           }
@@ -1497,20 +1549,27 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
   // ------------------------------------------------------------------
   // 編集モード → 閲覧モード
   // ------------------------------------------------------------------
-  onKeyDown(evt) {
+  /** エディタ内の Esc。ほかの Esc の処理（選択の解除など）が何もしなかったときだけ呼ばれる */
+  onEditorEscape(cm) {
+    const guard = this.escapeGuards.get(cm.dom.ownerDocument);
+    if (!guard || !guard.allows()) return false;
+    return this.escapeToReading(cm.contentDOM);
+  }
+  /** エディタ以外（プロパティ欄など）にフォーカスがあるときの Esc */
+  onKeyDown(evt, guard) {
+    if (evt.key !== "Escape" || evt.defaultPrevented || !guard.allows(evt)) return;
+    if (this.escapeToReading(evt.target)) evt.preventDefault();
+  }
+  /** target を含む編集中のノートを閲覧モードに戻す。対象外なら何もせず false を返す */
+  escapeToReading(target) {
     var _a, _b;
-    if (!this.settings.escapeToReading) return;
-    if (evt.key !== "Escape" || evt.defaultPrevented) return;
-    if (evt.isComposing || evt.keyCode === 229) return;
-    if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+    if (!this.settings.escapeToReading) return false;
     const view = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
-    if (!view || view.getMode() !== "source") return;
-    const target = evt.target;
-    if (!target || !view.contentEl.contains(target)) return;
-    if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return;
-    if (view.containerEl.ownerDocument.querySelector(".suggestion-container, .modal-container")) return;
-    evt.preventDefault();
+    if (!view || view.getMode() !== "source") return false;
+    if (!target || !view.contentEl.contains(target)) return false;
+    if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return false;
     void this.exitEdit(view);
+    return true;
   }
   async exitEdit(view) {
     var _a;

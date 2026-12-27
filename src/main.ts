@@ -6,6 +6,7 @@ import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
 import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-menu";
 import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
+import { EscapeGuard, escapeExtension } from "./escape";
 import { FileOpener, loadExtensionMap } from "./file-open";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -64,6 +65,8 @@ export default class ClickEditPlugin extends Plugin {
 	private pendingClick: ClickInfo | null = null;
 	/** 閲覧モードの各セクション要素と、その描画コンテキスト（行番号の取得に使う） */
 	private sectionContexts = new WeakMap<HTMLElement, MarkdownPostProcessorContext>();
+	/** ウィンドウ（ポップアウトを含む）ごとの Esc の判定 */
+	private escapeGuards = new WeakMap<Document, EscapeGuard>();
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -85,6 +88,7 @@ export default class ClickEditPlugin extends Plugin {
 		});
 
 		this.registerDocument(document);
+		this.registerEditorExtension(escapeExtension((cm) => this.onEditorEscape(cm)));
 
 		// 右クリックメニューの自動逆順表示（独立したモジュール。設定は表示のたびに参照するので即時反映される）
 		new AdaptiveMenuOrder(
@@ -124,7 +128,12 @@ export default class ClickEditPlugin extends Plugin {
 
 	private registerDocument(doc: Document): void {
 		this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
-		this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt));
+
+		const guard = new EscapeGuard(doc);
+		this.escapeGuards.set(doc, guard);
+		this.register(() => guard.disconnect());
+		this.registerDomEvent(doc, "keydown", (evt) => guard.begin(evt), { capture: true });
+		this.registerDomEvent(doc, "keydown", (evt) => this.onKeyDown(evt, guard));
 	}
 
 	// ------------------------------------------------------------------
@@ -520,24 +529,29 @@ export default class ClickEditPlugin extends Plugin {
 	// 編集モード → 閲覧モード
 	// ------------------------------------------------------------------
 
-	private onKeyDown(evt: KeyboardEvent): void {
-		if (!this.settings.escapeToReading) return;
-		if (evt.key !== "Escape" || evt.defaultPrevented) return;
-		// IME 変換中の Esc は変換の取り消しなので無視
-		if (evt.isComposing || evt.keyCode === 229) return;
-		if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
+	/** エディタ内の Esc。ほかの Esc の処理（選択の解除など）が何もしなかったときだけ呼ばれる */
+	private onEditorEscape(cm: EditorView): boolean {
+		const guard = this.escapeGuards.get(cm.dom.ownerDocument);
+		if (!guard || !guard.allows()) return false;
+		return this.escapeToReading(cm.contentDOM);
+	}
 
+	/** エディタ以外（プロパティ欄など）にフォーカスがあるときの Esc */
+	private onKeyDown(evt: KeyboardEvent, guard: EscapeGuard): void {
+		if (evt.key !== "Escape" || evt.defaultPrevented || !guard.allows(evt)) return;
+		if (this.escapeToReading(evt.target as Node | null)) evt.preventDefault();
+	}
+
+	/** target を含む編集中のノートを閲覧モードに戻す。対象外なら何もせず false を返す */
+	private escapeToReading(target: Node | null): boolean {
+		if (!this.settings.escapeToReading) return false;
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view || view.getMode() !== "source") return;
-		const target = evt.target as Node | null;
-		if (!target || !view.contentEl.contains(target)) return;
+		if (!view || view.getMode() !== "source") return false;
+		if (!target || !view.contentEl.contains(target)) return false;
 		// Vim モードでは Esc はノーマルモードへの切り替えに使われる
-		if ((this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("vimMode")) return;
-		// 補完候補などのポップアップが開いている場合はそちらを優先
-		if (view.containerEl.ownerDocument.querySelector(".suggestion-container, .modal-container")) return;
-
-		evt.preventDefault();
+		if ((this.app.vault as unknown as { getConfig?: (k: string) => unknown }).getConfig?.("vimMode")) return false;
 		void this.exitEdit(view);
+		return true;
 	}
 
 	private async exitEdit(view: MarkdownView): Promise<void> {
