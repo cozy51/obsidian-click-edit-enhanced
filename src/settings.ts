@@ -1,11 +1,12 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
 import type ClickEditPlugin from "./main";
 import { t } from "./i18n";
+import { defaultExtensionMap, FileOpenSettings, parseExtensions } from "./file-open";
 
 export type EditMode = "live" | "source";
 export type CursorPosition = "line-start" | "line-end" | "click";
 
-export interface ClickEditSettings {
+export interface ClickEditSettings extends FileOpenSettings {
 	doubleClickToEdit: boolean;
 	tripleClickForSource: boolean;
 	escapeToReading: boolean;
@@ -32,6 +33,9 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	deleteLineMenuItem: true,
 	adaptiveMenuOrder: true,
 	pinnedMenuItems: "Add to Claudian",
+	openFileOnDoubleClick: true,
+	openAllNonMarkdown: false,
+	openFileExtensions: defaultExtensionMap(),
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -107,5 +111,102 @@ export class ClickEditSettingTab extends PluginSettingTab {
 					});
 				ta.inputEl.rows = 3;
 			});
+
+		this.displayFileSection(containerEl);
+	}
+
+	/** 「ファイル操作」セクション */
+	private displayFileSection(containerEl: HTMLElement): void {
+		const s = t();
+		const settings = this.plugin.settings;
+		const heading = new Setting(containerEl).setName(s.fileSection).setHeading();
+		if (!Platform.isDesktopApp) {
+			heading.setDesc(s.fileSectionMobile);
+			return;
+		}
+
+		new Setting(containerEl)
+			.setName(s.openFileName)
+			.setDesc(s.openFileDesc)
+			.addToggle((tg) =>
+				tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
+					settings.openFileOnDoubleClick = v;
+					await this.plugin.saveSettings();
+				})
+			);
+
+		new Setting(containerEl)
+			.setName(s.openAllName)
+			.setDesc(s.openAllDesc)
+			.addToggle((tg) =>
+				tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
+					settings.openAllNonMarkdown = v;
+					renderList();
+					await this.plugin.saveSettings();
+				})
+			);
+
+		let input = "";
+		const add = async () => {
+			const { valid, invalid } = parseExtensions(input);
+			const map = settings.openFileExtensions;
+			const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
+			if (invalid.length) new Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+			else if (valid.length && !added.length) new Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+			if (!added.length) return;
+			for (const ext of added) map[ext] = true;
+			input = "";
+			addSetting.controlEl.querySelector("input")!.value = "";
+			details.open = true;
+			renderList();
+			await this.plugin.saveSettings();
+			new Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+		};
+		const addSetting = new Setting(containerEl)
+			.setName(s.extAddName)
+			.setDesc(s.extAddDesc)
+			.addText((text) => {
+				text.setPlaceholder("dwg, txt").onChange((v) => (input = v));
+				text.inputEl.addEventListener("keydown", (evt) => {
+					// IME の変換確定の Enter では追加しない
+					if (evt.key === "Enter" && !evt.isComposing) void add();
+				});
+			})
+			.addButton((btn) => btn.setButtonText(s.extAddButton).onClick(() => add()));
+
+		// 項目数が多いため、折りたたんで表示する
+		const details = containerEl.createEl("details");
+		const summary = details.createEl("summary");
+		const list = details.createDiv();
+		const renderList = () => {
+			const map = settings.openFileExtensions;
+			const exts = Object.keys(map).sort();
+			summary.setText(s.extListName.replace("{count}", String(exts.length)));
+			list.empty();
+			for (const ext of exts) {
+				const covered = settings.openAllNonMarkdown && ext !== "md";
+				const row = new Setting(list).setName(`.${ext}`);
+				if (covered) row.setDesc(s.extCovered);
+				row.addToggle((tg) =>
+					tg
+						.setValue(covered || map[ext])
+						.setDisabled(covered)
+						.onChange(async (v) => {
+							map[ext] = v;
+							await this.plugin.saveSettings();
+						})
+				).addExtraButton((btn) =>
+					btn
+						.setIcon("trash-2")
+						.setTooltip(s.extRemove)
+						.onClick(async () => {
+							delete map[ext];
+							renderList();
+							await this.plugin.saveSettings();
+						})
+				);
+			}
+		};
+		renderList();
 	}
 }

@@ -3,7 +3,26 @@
  * 実際の Obsidian と同様に、メニュー項目は .menu > .menu-group > .menu-item の構造で、
  * セクションの切れ目に .menu-separator が入る。キーボードの上下キーは items 配列の順で選択が移動する。
  */
-export const Platform = { isMacOS: false };
+export const Platform = { isMacOS: false, isDesktopApp: true };
+
+export class TFile {
+	name: string;
+	extension: string;
+	constructor(public path: string) {
+		this.name = path.split("/").pop()!;
+		this.extension = this.name.includes(".") ? this.name.split(".").pop()! : "";
+	}
+}
+
+export class FileSystemAdapter {}
+
+/** 表示した通知の記録 */
+export const notices: string[] = [];
+export class Notice {
+	constructor(message: string) {
+		notices.push(message);
+	}
+}
 
 export interface MenuPositionDef {
 	x: number;

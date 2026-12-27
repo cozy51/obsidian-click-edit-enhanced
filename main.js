@@ -32,11 +32,11 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 var import_view = require("@codemirror/view");
 
 // src/settings.ts
-var import_obsidian = require("obsidian");
+var import_obsidian2 = require("obsidian");
 
 // src/i18n.ts
 var obsidian = __toESM(require("obsidian"));
@@ -69,7 +69,24 @@ var en = {
   adaptiveMenuName: "Adaptive context menu order",
   adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor.",
   pinnedMenuName: "Context menu items to keep near the cursor",
-  pinnedMenuDesc: "Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable."
+  pinnedMenuDesc: "Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable.",
+  fileSection: "File actions",
+  fileSectionMobile: "Opening files with the default app is only available on desktop.",
+  openFileName: "Double-click to open in default app",
+  openFileDesc: "Double-click a file in the file explorer to open it with the application associated with it in your operating system. Single-click behavior is unchanged.",
+  openAllName: "Include all non-Markdown files",
+  openAllDesc: "Open every file except Markdown (.md) in the default app, regardless of the extension list below. This includes Obsidian's own formats such as .canvas.",
+  extAddName: "Add extensions",
+  extAddDesc: "Separate multiple extensions with commas or spaces. Add md to include Markdown files.",
+  extAddButton: "Add",
+  extListName: "File extensions ({count})",
+  extCovered: 'Included by "Include all non-Markdown files".',
+  extRemove: "Remove",
+  extAdded: "Added: {ext}",
+  extExists: "Already in the list: {ext}",
+  extInvalid: "Not a valid extension: {ext}",
+  openFileFailed: 'Could not open "{file}" in the default app: {reason}',
+  openFileNotFound: "File not found."
 };
 var ja = {
   doubleClickName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u7DE8\u96C6",
@@ -100,7 +117,24 @@ var ja = {
   adaptiveMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306E\u81EA\u52D5\u9006\u9806\u8868\u793A",
   adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002",
   pinnedMenuName: "\u30AB\u30FC\u30BD\u30EB\u8FD1\u304F\u306B\u79FB\u52D5\u3059\u308B\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u9805\u76EE",
-  pinnedMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u306B\u6700\u3082\u8FD1\u3044\u9805\u76EE\u306E\u3059\u3050\u96A3\uFF08\u30AB\u30FC\u30BD\u30EB\u304B\u3089 2 \u756A\u76EE\u306E\u4F4D\u7F6E\uFF09\u306B\u79FB\u52D5\u3059\u308B\u9805\u76EE\u540D\u3092 1 \u884C\u306B 1 \u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u8907\u6570\u5165\u529B\u3059\u308B\u3068\u4E0A\u304B\u3089\u9806\u306B 2 \u756A\u76EE\u30013 \u756A\u76EE\u2026\u306B\u4E26\u3073\u307E\u3059\u3002\u7A7A\u6B04\u306B\u3059\u308B\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002"
+  pinnedMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u306B\u6700\u3082\u8FD1\u3044\u9805\u76EE\u306E\u3059\u3050\u96A3\uFF08\u30AB\u30FC\u30BD\u30EB\u304B\u3089 2 \u756A\u76EE\u306E\u4F4D\u7F6E\uFF09\u306B\u79FB\u52D5\u3059\u308B\u9805\u76EE\u540D\u3092 1 \u884C\u306B 1 \u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u8907\u6570\u5165\u529B\u3059\u308B\u3068\u4E0A\u304B\u3089\u9806\u306B 2 \u756A\u76EE\u30013 \u756A\u76EE\u2026\u306B\u4E26\u3073\u307E\u3059\u3002\u7A7A\u6B04\u306B\u3059\u308B\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002",
+  fileSection: "\u30D5\u30A1\u30A4\u30EB\u64CD\u4F5C",
+  fileSectionMobile: "\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3067\u30D5\u30A1\u30A4\u30EB\u3092\u958B\u304F\u6A5F\u80FD\u306F\u3001\u30C7\u30B9\u30AF\u30C8\u30C3\u30D7\u7248\u3067\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002",
+  openFileName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3092\u958B\u304F",
+  openFileDesc: "\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u306E\u30D5\u30A1\u30A4\u30EB\u3092\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3059\u308B\u3068\u3001OS\u3067\u95A2\u9023\u4ED8\u3051\u3089\u308C\u305F\u30A2\u30D7\u30EA\u30B1\u30FC\u30B7\u30E7\u30F3\u3067\u958B\u304D\u307E\u3059\u3002\u30B7\u30F3\u30B0\u30EB\u30AF\u30EA\u30C3\u30AF\u306E\u52D5\u4F5C\u306F\u5909\u308F\u308A\u307E\u305B\u3093\u3002",
+  openAllName: "\u3059\u3079\u3066\u306E\u975EMarkdown\u30D5\u30A1\u30A4\u30EB\u3092\u5BFE\u8C61\u306B\u3059\u308B",
+  openAllDesc: "\u4E0B\u306E\u62E1\u5F35\u5B50\u306E\u8A2D\u5B9A\u306B\u304B\u304B\u308F\u3089\u305A\u3001Markdown\uFF08.md\uFF09\u4EE5\u5916\u306E\u3059\u3079\u3066\u306E\u30D5\u30A1\u30A4\u30EB\u3092\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3067\u958B\u304D\u307E\u3059\u3002.canvas \u306A\u3069\u306EObsidian\u72EC\u81EA\u306E\u5F62\u5F0F\u3082\u542B\u307E\u308C\u307E\u3059\u3002",
+  extAddName: "\u5BFE\u8C61\u62E1\u5F35\u5B50\u3092\u8FFD\u52A0",
+  extAddDesc: "\u30AB\u30F3\u30DE\u307E\u305F\u306F\u7A7A\u767D\u3067\u533A\u5207\u308B\u3068\u3001\u8907\u6570\u306E\u62E1\u5F35\u5B50\u3092\u307E\u3068\u3081\u3066\u8FFD\u52A0\u3067\u304D\u307E\u3059\u3002Markdown\u30D5\u30A1\u30A4\u30EB\u3082\u5BFE\u8C61\u306B\u3059\u308B\u5834\u5408\u306F md \u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002",
+  extAddButton: "\u8FFD\u52A0",
+  extListName: "\u5BFE\u8C61\u62E1\u5F35\u5B50\u306E\u500B\u5225\u8A2D\u5B9A\uFF08{count}\u4EF6\uFF09",
+  extCovered: "\u300C\u3059\u3079\u3066\u306E\u975EMarkdown\u30D5\u30A1\u30A4\u30EB\u3092\u5BFE\u8C61\u306B\u3059\u308B\u300D\u304C\u30AA\u30F3\u306E\u305F\u3081\u5BFE\u8C61\u3067\u3059\u3002",
+  extRemove: "\u524A\u9664",
+  extAdded: "\u62E1\u5F35\u5B50\u3092\u8FFD\u52A0\u3057\u307E\u3057\u305F: {ext}",
+  extExists: "\u3059\u3067\u306B\u767B\u9332\u3055\u308C\u3066\u3044\u307E\u3059: {ext}",
+  extInvalid: "\u62E1\u5F35\u5B50\u3068\u3057\u3066\u4F7F\u7528\u3067\u304D\u307E\u305B\u3093: {ext}",
+  openFileFailed: "\u300C{file}\u300D\u3092\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3067\u958B\u3051\u307E\u305B\u3093\u3067\u3057\u305F: {reason}",
+  openFileNotFound: "\u30D5\u30A1\u30A4\u30EB\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093\u3002"
 };
 var locales = { en, ja };
 function currentLanguage() {
@@ -119,6 +153,154 @@ function t() {
   return (_b = (_a = locales[lang]) != null ? _a : locales[lang.split("-")[0]]) != null ? _b : en;
 }
 
+// src/file-open.ts
+var import_obsidian = require("obsidian");
+var DEFAULT_EXTENSIONS = [
+  "pdf",
+  "xlsx",
+  "xlsm",
+  "xls",
+  "csv",
+  "docx",
+  "docm",
+  "doc",
+  "pptx",
+  "pptm",
+  "ppt",
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "bmp",
+  "webp",
+  "svg",
+  "tif",
+  "tiff"
+];
+function defaultExtensionMap() {
+  const map = {};
+  for (const ext of DEFAULT_EXTENSIONS) map[ext] = true;
+  return map;
+}
+function loadExtensionMap(saved) {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return defaultExtensionMap();
+  const map = {};
+  for (const [key, value] of Object.entries(saved)) {
+    const ext = normalizeExtension(key);
+    if (ext) map[ext] = value === true;
+  }
+  return map;
+}
+function normalizeExtension(input) {
+  const ext = input.normalize("NFKC").trim().replace(/^\*?\.+/, "").toLowerCase();
+  return ext && !/[\s.\\/:*?"<>|]/.test(ext) ? ext : null;
+}
+function parseExtensions(input) {
+  const valid = [];
+  const invalid = [];
+  for (const part of input.split(/[\s,、，]+/)) {
+    if (!part) continue;
+    const ext = normalizeExtension(part);
+    if (!ext) invalid.push(part);
+    else if (!valid.includes(ext)) valid.push(ext);
+  }
+  return { valid, invalid };
+}
+function isTargetExtension(extension, s) {
+  const ext = extension.toLowerCase();
+  if (s.openAllNonMarkdown && ext !== "md") return true;
+  return Object.prototype.hasOwnProperty.call(s.openFileExtensions, ext) && s.openFileExtensions[ext] === true;
+}
+var FILE_SELECTOR = '.workspace-leaf-content[data-type="file-explorer"] .nav-file-title[data-path]';
+var REOPEN_GUARD = 1e3;
+var FileOpener = class {
+  constructor(app, getSettings, open = openWithDefaultApp) {
+    this.app = app;
+    this.getSettings = getSettings;
+    this.open = open;
+    /** 直前の 1 回目のクリック */
+    this.firstClick = null;
+    /** 最後に外部アプリで開いたファイル（Obsidian 自身が開いた場合も含む） */
+    this.lastOpened = null;
+  }
+  /** プラグインの onload から呼ぶ。後始末は plugin の unload で自動的に行われる */
+  attach(plugin) {
+    if (!import_obsidian.Platform.isDesktopApp) return;
+    this.watchNativeOpen(plugin);
+    this.registerDocument(plugin, document);
+    plugin.registerEvent(this.app.workspace.on("window-open", (win) => this.registerDocument(plugin, win.doc)));
+  }
+  registerDocument(plugin, doc) {
+    plugin.registerDomEvent(doc, "click", (evt) => this.onClick(evt), true);
+  }
+  /**
+   * 表示できるビューがない形式（標準状態の xlsx など）は、シングルクリックで Obsidian 自身が
+   * デフォルトアプリを開く。ダブルクリックで重複して開かないよう、その呼び出しを記録する。
+   */
+  watchNativeOpen(plugin) {
+    const app = this.app;
+    const original = app.openWithDefaultApp;
+    if (typeof original !== "function") return;
+    const hadOwn = Object.prototype.hasOwnProperty.call(app, "openWithDefaultApp");
+    const wrapper = (path, ...rest) => {
+      this.lastOpened = { path, time: Date.now() };
+      return original.call(app, path, ...rest);
+    };
+    app.openWithDefaultApp = wrapper;
+    plugin.register(() => {
+      if (app.openWithDefaultApp !== wrapper) return;
+      if (hadOwn) app.openWithDefaultApp = original;
+      else delete app.openWithDefaultApp;
+    });
+  }
+  onClick(evt) {
+    const file = this.clickedFile(evt);
+    if (evt.detail < 2) {
+      this.firstClick = file ? { path: file.path, time: Date.now() } : null;
+      return;
+    }
+    const first = this.firstClick;
+    if (!file || !first || first.path !== file.path) return;
+    evt.stopPropagation();
+    if (evt.detail > 2) return;
+    const last = this.lastOpened;
+    const now = Date.now();
+    if (last && last.path === file.path && (last.time >= first.time || now - last.time < REOPEN_GUARD)) return;
+    this.lastOpened = { path: file.path, time: now };
+    this.open(this.app, file).catch((e) => {
+      console.error("ClickEdit: failed to open file with default app", e);
+      const reason = e instanceof Error ? e.message : String(e);
+      new import_obsidian.Notice(t().openFileFailed.replace("{file}", () => file.name).replace("{reason}", () => reason));
+    });
+  }
+  /** 修飾キーなしの左クリックで選ばれた、対象のファイル。対象外の操作なら null */
+  clickedFile(evt) {
+    var _a;
+    const s = this.getSettings();
+    if (!s.openFileOnDoubleClick) return null;
+    if (evt.button !== 0 || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return null;
+    const target = evt.target;
+    if (!target || typeof target.closest !== "function") return null;
+    const title = target.closest(FILE_SELECTOR);
+    if (!title || title.classList.contains("is-being-renamed") || target.closest("[contenteditable='true']")) return null;
+    const file = this.app.vault.getAbstractFileByPath((_a = title.getAttribute("data-path")) != null ? _a : "");
+    return file instanceof import_obsidian.TFile && isTargetExtension(file.extension, s) ? file : null;
+  }
+};
+async function openWithDefaultApp(app, file) {
+  const adapter = app.vault.adapter;
+  if (!await adapter.exists(file.path)) throw new Error(t().openFileNotFound);
+  const opener = app.openWithDefaultApp;
+  if (typeof opener === "function") {
+    await opener.call(app, file.path, true);
+    return;
+  }
+  if (!(adapter instanceof import_obsidian.FileSystemAdapter)) throw new Error("unsupported vault adapter");
+  const { shell } = require("electron");
+  const error = await shell.openPath(adapter.getFullPath(file.path));
+  if (error) throw new Error(error);
+}
+
 // src/settings.ts
 var DEFAULT_SETTINGS = {
   doubleClickToEdit: true,
@@ -131,9 +313,12 @@ var DEFAULT_SETTINGS = {
   exitMenuItem: true,
   deleteLineMenuItem: true,
   adaptiveMenuOrder: true,
-  pinnedMenuItems: "Add to Claudian"
+  pinnedMenuItems: "Add to Claudian",
+  openFileOnDoubleClick: true,
+  openAllNonMarkdown: false,
+  openFileExtensions: defaultExtensionMap()
 };
-var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
+var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -143,7 +328,7 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     const s = t();
     const settings = this.plugin.settings;
     containerEl.empty();
-    const toggle = (name, desc, key) => new import_obsidian.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian2.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await this.plugin.saveSettings();
@@ -152,13 +337,13 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
     toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
     toggle(s.escapeName, s.escapeDesc, "escapeToReading");
-    new import_obsidian.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+    new import_obsidian2.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
       (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
         settings.editMode = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+    new import_obsidian2.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
       (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
         settings.cursorPosition = v;
         await this.plugin.saveSettings();
@@ -169,13 +354,86 @@ var ClickEditSettingTab = class extends import_obsidian.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
-    new import_obsidian.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+    new import_obsidian2.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
       ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
         settings.pinnedMenuItems = v;
         await this.plugin.saveSettings();
       });
       ta.inputEl.rows = 3;
     });
+    this.displayFileSection(containerEl);
+  }
+  /** 「ファイル操作」セクション */
+  displayFileSection(containerEl) {
+    const s = t();
+    const settings = this.plugin.settings;
+    const heading = new import_obsidian2.Setting(containerEl).setName(s.fileSection).setHeading();
+    if (!import_obsidian2.Platform.isDesktopApp) {
+      heading.setDesc(s.fileSectionMobile);
+      return;
+    }
+    new import_obsidian2.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
+      (tg) => tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
+        settings.openFileOnDoubleClick = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian2.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
+      (tg) => tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
+        settings.openAllNonMarkdown = v;
+        renderList();
+        await this.plugin.saveSettings();
+      })
+    );
+    let input = "";
+    const add = async () => {
+      const { valid, invalid } = parseExtensions(input);
+      const map = settings.openFileExtensions;
+      const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
+      if (invalid.length) new import_obsidian2.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+      else if (valid.length && !added.length) new import_obsidian2.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+      if (!added.length) return;
+      for (const ext of added) map[ext] = true;
+      input = "";
+      addSetting.controlEl.querySelector("input").value = "";
+      details.open = true;
+      renderList();
+      await this.plugin.saveSettings();
+      new import_obsidian2.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+    };
+    const addSetting = new import_obsidian2.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
+      text.setPlaceholder("dwg, txt").onChange((v) => input = v);
+      text.inputEl.addEventListener("keydown", (evt) => {
+        if (evt.key === "Enter" && !evt.isComposing) void add();
+      });
+    }).addButton((btn) => btn.setButtonText(s.extAddButton).onClick(() => add()));
+    const details = containerEl.createEl("details");
+    const summary = details.createEl("summary");
+    const list = details.createDiv();
+    const renderList = () => {
+      const map = settings.openFileExtensions;
+      const exts = Object.keys(map).sort();
+      summary.setText(s.extListName.replace("{count}", String(exts.length)));
+      list.empty();
+      for (const ext of exts) {
+        const covered = settings.openAllNonMarkdown && ext !== "md";
+        const row = new import_obsidian2.Setting(list).setName(`.${ext}`);
+        if (covered) row.setDesc(s.extCovered);
+        row.addToggle(
+          (tg) => tg.setValue(covered || map[ext]).setDisabled(covered).onChange(async (v) => {
+            map[ext] = v;
+            await this.plugin.saveSettings();
+          })
+        ).addExtraButton(
+          (btn) => btn.setIcon("trash-2").setTooltip(s.extRemove).onClick(async () => {
+            delete map[ext];
+            renderList();
+            await this.plugin.saveSettings();
+          })
+        );
+      }
+    };
+    renderList();
   }
 };
 
@@ -431,7 +689,7 @@ function renderedText(root, node, offset) {
 }
 
 // src/adaptive-menu.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 
 // src/menu-order.ts
 function decideDirection(clickY, rect, tolerance = 4) {
@@ -658,7 +916,7 @@ var AdaptiveMenuOrder = class {
   onMouseDown(evt) {
     var _a;
     const target = asElement(evt.target);
-    if (!isRightClickPress(evt, import_obsidian2.Platform.isMacOS)) {
+    if (!isRightClickPress(evt, import_obsidian3.Platform.isMacOS)) {
       this.rightClick = null;
       return;
     }
@@ -686,7 +944,7 @@ var AdaptiveMenuOrder = class {
   }
   /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
   patch(name, after) {
-    const proto = import_obsidian2.Menu.prototype;
+    const proto = import_obsidian3.Menu.prototype;
     const original = proto[name];
     if (typeof original !== "function") return;
     const self = this;
@@ -842,7 +1100,7 @@ var INTERACTIVE_SELECTOR = [
   ".footnote-backref"
 ].join(",");
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian3.Plugin {
+var ClickEditPlugin = class extends import_obsidian4.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -860,7 +1118,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian3.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian4.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
@@ -873,13 +1131,14 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
         return parsePinnedTitles((_a = this.settings.pinnedMenuItems) != null ? _a : "");
       }
     ).attach(this);
+    new FileOpener(this.app, () => this.settings).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian3.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian4.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -889,6 +1148,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
   }
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
   }
   async saveSettings() {
     await this.saveData(this.settings);
@@ -943,7 +1203,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian3.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian4.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -1243,7 +1503,7 @@ var ClickEditPlugin = class extends import_obsidian3.Plugin {
     if (evt.key !== "Escape" || evt.defaultPrevented) return;
     if (evt.isComposing || evt.keyCode === 229) return;
     if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
     if (!view || view.getMode() !== "source") return;
     const target = evt.target;
     if (!target || !view.contentEl.contains(target)) return;
