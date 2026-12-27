@@ -38,6 +38,25 @@ const en = {
 	pinnedMenuName: "Context menu items to keep near the cursor",
 	pinnedMenuDesc:
 		"Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable.",
+	fileSection: "File actions",
+	fileSectionMobile: "Opening files with the default app is only available on desktop.",
+	openFileName: "Double-click to open in default app",
+	openFileDesc:
+		"Double-click a file in the file explorer to open it with the application associated with it in your operating system. Single-click behavior is unchanged.",
+	openAllName: "Include all non-Markdown files",
+	openAllDesc:
+		"Open every file except Markdown (.md) in the default app, regardless of the extension list below. This includes Obsidian's own formats such as .canvas.",
+	extAddName: "Add extensions",
+	extAddDesc: "Separate multiple extensions with commas or spaces. Add md to include Markdown files.",
+	extAddButton: "Add",
+	extListName: "File extensions ({count})",
+	extCovered: "Included by \"Include all non-Markdown files\".",
+	extRemove: "Remove",
+	extAdded: "Added: {ext}",
+	extExists: "Already in the list: {ext}",
+	extInvalid: "Not a valid extension: {ext}",
+	openFileFailed: "Could not open \"{file}\" in the default app: {reason}",
+	openFileNotFound: "File not found.",
 };
 
 export type Strings = typeof en;
@@ -77,6 +96,25 @@ const ja: Strings = {
 	pinnedMenuName: "カーソル近くに移動する右クリックメニュー項目",
 	pinnedMenuDesc:
 		"右クリックメニューで、カーソルに最も近い項目のすぐ隣（カーソルから 2 番目の位置）に移動する項目名を 1 行に 1 つずつ入力します。複数入力すると上から順に 2 番目、3 番目…に並びます。空欄にすると無効になります。",
+	fileSection: "ファイル操作",
+	fileSectionMobile: "デフォルトアプリでファイルを開く機能は、デスクトップ版でのみ利用できます。",
+	openFileName: "ダブルクリックでデフォルトアプリを開く",
+	openFileDesc:
+		"ファイルエクスプローラーのファイルをダブルクリックすると、OSで関連付けられたアプリケーションで開きます。シングルクリックの動作は変わりません。",
+	openAllName: "すべての非Markdownファイルを対象にする",
+	openAllDesc:
+		"下の拡張子の設定にかかわらず、Markdown（.md）以外のすべてのファイルをデフォルトアプリで開きます。.canvas などのObsidian独自の形式も含まれます。",
+	extAddName: "対象拡張子を追加",
+	extAddDesc: "カンマまたは空白で区切ると、複数の拡張子をまとめて追加できます。Markdownファイルも対象にする場合は md を追加します。",
+	extAddButton: "追加",
+	extListName: "対象拡張子の個別設定（{count}件）",
+	extCovered: "「すべての非Markdownファイルを対象にする」がオンのため対象です。",
+	extRemove: "削除",
+	extAdded: "拡張子を追加しました: {ext}",
+	extExists: "すでに登録されています: {ext}",
+	extInvalid: "拡張子として使用できません: {ext}",
+	openFileFailed: "「{file}」をデフォルトアプリで開けませんでした: {reason}",
+	openFileNotFound: "ファイルが見つかりません。",
 };
 
 const locales: Record<string, Strings> = { en, ja };

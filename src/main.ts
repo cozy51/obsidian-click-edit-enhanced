@@ -6,6 +6,7 @@ import { itemRange, renderedText } from "./dom";
 import { t } from "./i18n";
 import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-menu";
 import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
+import { FileOpener, loadExtensionMap } from "./file-open";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
 interface ClickInfo {
@@ -90,6 +91,10 @@ export default class ClickEditPlugin extends Plugin {
 			() => this.settings.adaptiveMenuOrder,
 			() => parsePinnedTitles(this.settings.pinnedMenuItems ?? "")
 		).attach(this);
+
+		// ファイルエクスプローラーのダブルクリックでデフォルトアプリを開く（デスクトップ版のみ）
+		new FileOpener(this.app, () => this.settings).attach(this);
+
 		this.registerEvent(
 			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
 		);
@@ -110,6 +115,7 @@ export default class ClickEditPlugin extends Plugin {
 
 	async loadSettings(): Promise<void> {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
 	}
 
 	async saveSettings(): Promise<void> {
