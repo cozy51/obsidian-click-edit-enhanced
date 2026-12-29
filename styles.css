@@ -67,3 +67,66 @@ body.minimal-eink-dark .clickedit-last-link.clickedit-last-link-background:not(.
 		outline: none;
 	}
 }
+
+/* ------------------------------------------------------------------
+ * リンク編集の拡張。色はすべてテーマの変数を使う
+ * ------------------------------------------------------------------ */
+
+/* 表示名を編集中のリンク。文字を入力するとリンクの表示名になることを示す */
+.clickedit-link-active {
+	background-color: var(--background-modifier-hover);
+}
+
+/* E-ink 配色では hover の色が文字色と同じになるため、枠線で示す（文字の位置は変わらない） */
+body.minimal-eink-light .clickedit-link-active,
+body.minimal-eink-dark .clickedit-link-active {
+	background-color: transparent;
+	box-shadow: 0 0 0 1px var(--text-normal);
+}
+
+.clickedit-link-popup {
+	position: fixed;
+	z-index: var(--layer-popover);
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	max-width: min(420px, calc(100vw - 8px));
+	padding: var(--size-2-1) var(--size-2-2);
+	border: 1px solid var(--background-modifier-border-hover);
+	border-radius: var(--radius-m);
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+}
+
+.clickedit-link-popup .clickable-icon {
+	flex: none;
+}
+
+.clickedit-link-popup-url {
+	min-width: 0;
+	padding: 0 var(--size-4-1);
+	overflow: hidden;
+	color: var(--text-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.clickedit-link-popup input.clickedit-link-popup-input {
+	width: 320px;
+	min-width: 0;
+	height: var(--size-4-6);
+	font-size: inherit;
+}
+
+body.minimal-eink-light .clickedit-link-popup,
+body.minimal-eink-dark .clickedit-link-popup {
+	border-color: var(--text-normal);
+	box-shadow: none;
+}
+
+body.minimal-eink-light .clickedit-link-popup-url,
+body.minimal-eink-dark .clickedit-link-popup-url {
+	color: var(--text-normal);
+}

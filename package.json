@@ -1,12 +1,12 @@
 {
   "name": "obsidian-click-edit-enhanced",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Double-click a note in Reading mode to start editing, with configurable cursor position.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "node esbuild.config.mjs test && node test-dist/locate.test.js && node test-dist/dom.test.js && node test-dist/menu.test.js && node test-dist/file-open.test.js && node test-dist/escape.test.js && node test-dist/recent-tab.test.js && node test-dist/fold.test.js && node test-dist/last-link.test.js",
+    "test": "node esbuild.config.mjs test && node test-dist/locate.test.js && node test-dist/dom.test.js && node test-dist/menu.test.js && node test-dist/file-open.test.js && node test-dist/escape.test.js && node test-dist/recent-tab.test.js && node test-dist/fold.test.js && node test-dist/last-link.test.js && node test-dist/link-edit.test.js",
     "release": "npm run build && node scripts/release.mjs"
   },
   "keywords": [
@@ -15,6 +15,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
+    "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.4.1",
     "@codemirror/view": "^6.26.3",
     "@types/jsdom": "^30.0.0",

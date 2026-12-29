@@ -5,12 +5,13 @@ import { defaultExtensionMap, FileOpenSettings, parseExtensions } from "./file-o
 import { DEFAULT_FOLD_SETTINGS, FOLD_LEVEL_MAX, FoldSettings } from "./fold";
 import { DEFAULT_LAST_LINK_SETTINGS, LastLinkSettings } from "./last-link";
 import { DEFAULT_LAST_LINK_COLOR, LastLinkStyle } from "./last-link-style";
+import { DEFAULT_LINK_EDIT_SETTINGS, HOVER_DELAY_MAX, LinkEditSettings } from "./link-edit";
 import { RecentTabSettings, TAB_HISTORY_DEFAULT, TAB_HISTORY_MAX, TAB_HISTORY_MIN } from "./recent-tab";
 
 export type EditMode = "live" | "source";
 export type CursorPosition = "line-start" | "line-end" | "click";
 
-export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings, FoldSettings, LastLinkSettings {
+export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings, FoldSettings, LastLinkSettings, LinkEditSettings {
 	doubleClickToEdit: boolean;
 	tripleClickForSource: boolean;
 	escapeToReading: boolean;
@@ -47,6 +48,7 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	tabHistoryLimit: TAB_HISTORY_DEFAULT,
 	...DEFAULT_FOLD_SETTINGS,
 	...DEFAULT_LAST_LINK_SETTINGS,
+	...DEFAULT_LINK_EDIT_SETTINGS,
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -124,6 +126,7 @@ export class ClickEditSettingTab extends PluginSettingTab {
 			});
 
 		this.displayLinkSection(containerEl);
+		this.displayLinkEditSection(containerEl);
 
 		new Setting(containerEl).setName(s.tabSection).setHeading();
 		toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
@@ -178,6 +181,47 @@ export class ClickEditSettingTab extends PluginSettingTab {
 			});
 
 		this.displayFileSection(containerEl);
+	}
+
+	/** 「リンク編集の拡張」セクション */
+	private displayLinkEditSection(containerEl: HTMLElement): void {
+		const s = t();
+		const { settings, linkEdit } = this.plugin;
+		/** 保存し、開いているエディタにすぐ反映する */
+		const apply = async () => {
+			linkEdit.refresh();
+			await this.plugin.saveSettings();
+		};
+		const toggle = (name: string, desc: string, key: BooleanSetting & keyof LinkEditSettings) =>
+			new Setting(containerEl)
+				.setName(name)
+				.setDesc(desc)
+				.addToggle((tg) =>
+					tg.setValue(settings[key]).onChange(async (v) => {
+						settings[key] = v;
+						await apply();
+					})
+				);
+
+		const heading = new Setting(containerEl).setName(s.linkEditSection).setHeading();
+		if (settings.linkEditEnabled && linkEdit.hasConflict()) heading.setDesc(s.linkEditConflict);
+		toggle(s.linkEditEnabledName, s.linkEditEnabledDesc, "linkEditEnabled");
+		toggle(s.linkEditConcealName, s.linkEditConcealDesc, "linkEditConceal");
+		toggle(s.linkEditHoverName, s.linkEditHoverDesc, "linkEditHover");
+		toggle(s.linkEditWikiName, s.linkEditWikiDesc, "linkEditWiki");
+		new Setting(containerEl)
+			.setName(s.linkEditDelayName)
+			.setDesc(s.linkEditDelayDesc)
+			.addSlider((sl) =>
+				sl
+					.setLimits(0, HOVER_DELAY_MAX, 100)
+					.setValue(settings.linkEditHoverDelay)
+					.setDynamicTooltip()
+					.onChange(async (v) => {
+						settings.linkEditHoverDelay = v;
+						await this.plugin.saveSettings();
+					})
+			);
 	}
 
 	/** 「リンク操作」セクション */

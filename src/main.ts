@@ -11,6 +11,7 @@ import { FileOpener, loadExtensionMap } from "./file-open";
 import { FoldController } from "./fold";
 import { LastLinkHighlighter } from "./last-link";
 import { normalizeColor, normalizeStyle } from "./last-link-style";
+import { LinkEditor, normalizeHoverDelay } from "./link-edit";
 import { normalizeHistoryLimit, RecentTabSwitcher } from "./recent-tab";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -77,11 +78,14 @@ export default class ClickEditPlugin extends Plugin {
 	private startedOnLink = false;
 	/** 最後にクリックしたリンクの強調表示（独立したモジュール） */
 	lastLink!: LastLinkHighlighter;
+	/** リンク編集の拡張（独立したモジュール） */
+	linkEdit!: LinkEditor;
 	/** data.json への書き込みを順番に行うための待ち行列 */
 	private saveQueue: Promise<void> = Promise.resolve();
 
 	async onload(): Promise<void> {
 		this.lastLink = new LastLinkHighlighter(this.app, () => this.settings, () => this.saveSettings());
+		this.linkEdit = new LinkEditor(this.app, () => this.settings, (view, pos) => this.lastLink.rememberAt(view, pos));
 		await this.loadSettings();
 		this.addSettingTab(new ClickEditSettingTab(this.app, this));
 
@@ -119,6 +123,9 @@ export default class ClickEditPlugin extends Plugin {
 		// ノートごとの、最後にクリックしたリンクの強調表示
 		this.lastLink.attach(this);
 
+		// リンク編集の拡張（記号の非表示・リンクのメニュー・編集コマンド）
+		this.linkEdit.attach(this);
+
 		// パネル・フォルダ・ノート内の折りたたみと展開
 		new FoldController(this.app, () => this.settings).attach(this);
 
@@ -143,6 +150,7 @@ export default class ClickEditPlugin extends Plugin {
 	/** 同期などで data.json が外部から変更されたときに、Obsidian が呼び出す */
 	async onExternalSettingsChange(): Promise<void> {
 		await this.loadSettings(true);
+		this.linkEdit.refresh();
 	}
 
 	/** @param merge リンクの記録を、読み込み済みのものと統合する */
@@ -157,6 +165,7 @@ export default class ClickEditPlugin extends Plugin {
 		this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
 		this.settings.lastLinkColor = normalizeColor(this.settings.lastLinkColor);
 		this.settings.lastLinkStyle = normalizeStyle(this.settings.lastLinkStyle);
+		this.settings.linkEditHoverDelay = normalizeHoverDelay(this.settings.linkEditHoverDelay);
 		this.lastLink.load(lastClickedLinks, merge);
 	}
 
@@ -170,7 +179,7 @@ export default class ClickEditPlugin extends Plugin {
 	private registerDocument(doc: Document): void {
 		this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
 		// リンクのクリックは、Obsidian がリンク先へ移動する前（キャプチャ段階）に調べる
-		this.registerDomEvent(doc, "mousedown", (evt) => this.lastLink.handleMouseDown(evt), { capture: true });
+		this.registerDomEvent(doc, "mousedown", (evt) => this.onMouseDown(evt), { capture: true });
 		this.registerDomEvent(doc, "click", (evt) => this.onLinkClick(evt), { capture: true });
 		this.registerDomEvent(doc, "auxclick", (evt) => this.lastLink.handleClick(evt), { capture: true });
 
@@ -185,7 +194,18 @@ export default class ClickEditPlugin extends Plugin {
 	// 閲覧モード → 編集モード
 	// ------------------------------------------------------------------
 
+	private onMouseDown(evt: MouseEvent): void {
+		this.lastLink.handleMouseDown(evt);
+		this.linkEdit.handleMouseDown(evt);
+	}
+
 	private onLinkClick(evt: MouseEvent): void {
+		// 記号を隠したリンクの通常のクリックは、文字の編集のための操作。リンクを開かず、記録もしない
+		if (this.linkEdit.isCaretClick(evt)) {
+			this.startedOnLink = false;
+			evt.stopPropagation();
+			return;
+		}
 		if (evt.detail < 2) {
 			const target = evt.target as HTMLElement | null;
 			this.startedOnLink = typeof target?.closest === "function" && !!target.closest(LINK_SELECTOR);

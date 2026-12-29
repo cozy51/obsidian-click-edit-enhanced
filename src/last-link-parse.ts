@@ -20,6 +20,10 @@ export interface NoteLink {
 	to: number;
 	/** 0 始まりの行番号 */
 	line: number;
+	/** 表示名の範囲。表示名を持たない形式（[[ノート]]・URL の直接記述）では undefined */
+	text?: { from: number; to: number };
+	/** リンク先の範囲。<> で囲まれている場合は、それも含む。URL の直接記述では undefined */
+	dest?: { from: number; to: number };
 }
 
 /** 保存する記録。同じ表記が複数あっても区別でき、編集で位置が変わっても探し直せる情報を持つ */
@@ -44,7 +48,7 @@ const CONTEXT = 32;
 const STRONG_MATCH = 12;
 
 const WEB = /^https?:\/\//i;
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+export const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 const TOKENS = new RegExp(
 	[
@@ -106,8 +110,11 @@ export function normalizeNewlines(text: string): string {
 	return text.includes("\r") ? text.replace(/\r\n?/g, "\n") : text;
 }
 
-/** ノート内のリンクを、出現順に返す。埋め込み・画像・HTTP(S) 以外の URL は含まない */
-export function parseLinks(source: string): NoteLink[] {
+/**
+ * ノート内のリンクを、出現順に返す。埋め込みと画像は含まない。
+ * @param anyScheme mailto: など、HTTP(S) 以外の URL も含める
+ */
+export function parseLinks(source: string, anyScheme = false): NoteLink[] {
 	const text = normalizeNewlines(source);
 	const links: NoteLink[] = [];
 	if (!text.includes("[") && !/https?:\/\//i.test(text)) return links;
@@ -128,14 +135,22 @@ export function parseLinks(source: string): NoteLink[] {
 		let to = from + m[0].length;
 		let target: string;
 		let label: string;
+		let nameRange: NoteLink["text"];
+		let dest: NoteLink["dest"];
 		if (g.wiki !== undefined) {
 			const pipe = g.wiki.search(/\\?\|/);
 			target = (pipe < 0 ? g.wiki : g.wiki.slice(0, pipe)).trim();
 			label = pipe < 0 ? target.replace(/^#/, "").replace(/#/g, ">") : g.wiki.slice(pipe).replace(/^\\?\|/, "");
+			const start = from + 2 + (g.wiki.length - g.wiki.trimStart().length);
+			dest = { from: start, to: start + target.length };
+			if (pipe >= 0) nameRange = { from: from + 2 + g.wiki.indexOf("|") + 1, to: to - 2 };
 		} else if (g.text !== undefined) {
 			target = g.angled ?? g.dest;
 			// コードを含む表示名もそのまま比較できるよう、元の文字列から取り出す
-			label = text.slice(from + 1, from + 1 + g.text.length);
+			nameRange = { from: from + 1, to: from + 1 + g.text.length };
+			label = text.slice(nameRange.from, nameRange.to);
+			const start = nameRange.to + 2 + /^[ \t]*/.exec(masked.slice(nameRange.to + 2, to))![0].length;
+			dest = { from: start, to: start + target.length + (g.angled ? 2 : 0) };
 		} else if (g.auto) {
 			target = label = g.auto;
 		} else {
@@ -145,10 +160,10 @@ export function parseLinks(source: string): NoteLink[] {
 			to = from + target.length;
 		}
 		const web = g.wiki === undefined && WEB.test(target);
-		if (!target || (!web && g.wiki === undefined && SCHEME.test(target))) continue;
+		if (!target || (!anyScheme && !web && g.wiki === undefined && SCHEME.test(target))) continue;
 
 		for (; counted < from; counted++) if (text[counted] === "\n") line++;
-		links.push({ raw: text.slice(from, to), target, label: normalizeLabel(label), web, from, to, line });
+		links.push({ raw: text.slice(from, to), target, label: normalizeLabel(label), web, from, to, line, text: nameRange, dest });
 	}
 	return links;
 }

@@ -3,6 +3,8 @@
  * 実際の Obsidian と同様に、メニュー項目は .menu > .menu-group > .menu-item の構造で、
  * セクションの切れ目に .menu-separator が入る。キーボードの上下キーは items 配列の順で選択が移動する。
  */
+import { StateField } from "@codemirror/state";
+
 export const Platform = { isMacOS: false, isDesktopApp: true, isPhone: false };
 
 export class TFile {
@@ -166,7 +168,9 @@ export class MarkdownRenderChild {
 	constructor(public containerEl: HTMLElement) {}
 }
 export const editorInfoField = {};
-export const editorLivePreviewField = {};
+export const editorLivePreviewField = StateField.define<boolean>({ create: () => true, update: (v) => v });
+export const Keymap = { isModEvent: () => false };
+export const setIcon = () => undefined;
 export const getLinkpath = (link: string) => link.split("#")[0];
 export class Modal {}
 export class PluginSettingTab {}
