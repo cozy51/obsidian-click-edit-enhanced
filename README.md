@@ -243,7 +243,7 @@ Collapse All を使わなくても、すべての機能が動作します。
 | Collapse / Expand / Toggle collapse（File explorer・Bookmarks・Search・Tags） | 各パネルの「すべて折りたたむ」「すべて展開する」「折りたたみ・展開を切り替える」 |
 | 全パネルの Collapse / Expand / Toggle | すべてのパネル：「すべて折りたたむ」「すべて展開する」「折りたたみ・展開を切り替える」 |
 
-両方を同時に有効にしても問題はありませんが、似た名前のコマンドが並びます。
+コマンド ID は重複しませんが、両方を有効にした状態での動作は確認していません。移行後は Collapse All を無効にしてください。
 
 #### 非公開 API の利用について
 
