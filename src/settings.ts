@@ -1,14 +1,16 @@
-import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
+import { App, ColorComponent, Modal, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
 import type ClickEditPlugin from "./main";
 import { t } from "./i18n";
 import { defaultExtensionMap, FileOpenSettings, parseExtensions } from "./file-open";
 import { DEFAULT_FOLD_SETTINGS, FOLD_LEVEL_MAX, FoldSettings } from "./fold";
+import { DEFAULT_LAST_LINK_SETTINGS, LastLinkSettings } from "./last-link";
+import { DEFAULT_LAST_LINK_COLOR, LastLinkStyle } from "./last-link-style";
 import { RecentTabSettings, TAB_HISTORY_DEFAULT, TAB_HISTORY_MAX, TAB_HISTORY_MIN } from "./recent-tab";
 
 export type EditMode = "live" | "source";
 export type CursorPosition = "line-start" | "line-end" | "click";
 
-export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings, FoldSettings {
+export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings, FoldSettings, LastLinkSettings {
 	doubleClickToEdit: boolean;
 	tripleClickForSource: boolean;
 	escapeToReading: boolean;
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	returnToRecentTab: true,
 	tabHistoryLimit: TAB_HISTORY_DEFAULT,
 	...DEFAULT_FOLD_SETTINGS,
+	...DEFAULT_LAST_LINK_SETTINGS,
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -120,6 +123,8 @@ export class ClickEditSettingTab extends PluginSettingTab {
 				ta.inputEl.rows = 3;
 			});
 
+		this.displayLinkSection(containerEl);
+
 		new Setting(containerEl).setName(s.tabSection).setHeading();
 		toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
 		new Setting(containerEl)
@@ -173,6 +178,111 @@ export class ClickEditSettingTab extends PluginSettingTab {
 			});
 
 		this.displayFileSection(containerEl);
+	}
+
+	/** 「リンク操作」セクション */
+	private displayLinkSection(containerEl: HTMLElement): void {
+		const s = t();
+		const { settings, lastLink } = this.plugin;
+		/** 保存し、表示中のノートにすぐ反映する */
+		const apply = async () => {
+			lastLink.refresh();
+			await this.plugin.saveSettings();
+		};
+		const toggle = (name: string, desc: string, key: BooleanSetting & keyof LastLinkSettings) =>
+			new Setting(containerEl)
+				.setName(name)
+				.setDesc(desc)
+				.addToggle((tg) =>
+					tg.setValue(settings[key]).onChange(async (v) => {
+						settings[key] = v;
+						await apply();
+					})
+				);
+
+		new Setting(containerEl).setName(s.linkSection).setHeading();
+		toggle(s.lastLinkName, s.lastLinkDesc, "highlightLastLink");
+		toggle(s.lastLinkInternalName, s.lastLinkInternalDesc, "lastLinkInternal");
+		toggle(s.lastLinkExternalName, s.lastLinkExternalDesc, "lastLinkExternal");
+		toggle(s.lastLinkAttachmentName, s.lastLinkAttachmentDesc, "lastLinkAttachment");
+		toggle(s.lastLinkPersistName, s.lastLinkPersistDesc, "lastLinkPersist");
+
+		let picker: ColorComponent;
+		new Setting(containerEl)
+			.setName(s.lastLinkColorName)
+			.setDesc(s.lastLinkColorDesc)
+			.addColorPicker((cp) => {
+				picker = cp.setValue(settings.lastLinkColor).onChange(async (v) => {
+					settings.lastLinkColor = v;
+					await apply();
+				});
+			})
+			.addExtraButton((btn) =>
+				btn
+					.setIcon("rotate-ccw")
+					.setTooltip(s.lastLinkColorReset)
+					.onClick(async () => {
+						settings.lastLinkColor = DEFAULT_LAST_LINK_COLOR;
+						picker.setValue(DEFAULT_LAST_LINK_COLOR);
+						await apply();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName(s.lastLinkStyleName)
+			.setDesc(s.lastLinkStyleDesc)
+			.addDropdown((dd) =>
+				dd
+					.addOption("background", s.lastLinkStyleBackground)
+					.addOption("underline", s.lastLinkStyleUnderline)
+					.addOption("outline", s.lastLinkStyleOutline)
+					.addOption("background-underline", s.lastLinkStyleBoth)
+					.setValue(settings.lastLinkStyle)
+					.onChange(async (v) => {
+						settings.lastLinkStyle = v as LastLinkStyle;
+						await apply();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName(s.lastLinkClearName)
+			.setDesc(s.lastLinkClearDesc)
+			.addButton((btn) =>
+				btn.setButtonText(s.lastLinkClearButton).onClick(async () => {
+					const file = this.app.workspace.getActiveFile();
+					if (!file || !lastLink.hasRecord(file.path)) {
+						new Notice(s.lastLinkClearNone);
+						return;
+					}
+					await lastLink.clear(file.path);
+					new Notice(s.lastLinkCleared.replace("{file}", () => file.basename));
+				})
+			);
+
+		new Setting(containerEl)
+			.setName(s.lastLinkClearAllName)
+			.setDesc(s.lastLinkClearAllDesc)
+			.addButton((btn) =>
+				btn
+					.setButtonText(s.lastLinkClearAllButton)
+					.setWarning()
+					.onClick(() => {
+						if (!lastLink.recordCount) {
+							new Notice(s.lastLinkClearAllNone);
+							return;
+						}
+						new ConfirmModal(
+							this.app,
+							s.lastLinkClearAllName,
+							s.lastLinkClearAllConfirm.replace("{count}", String(lastLink.recordCount)),
+							s.lastLinkClearAllButton,
+							async () => {
+								await lastLink.clear();
+								new Notice(s.lastLinkClearedAll);
+							}
+						).open();
+					})
+			);
 	}
 
 	/** 「ファイル操作」セクション */
@@ -268,5 +378,38 @@ export class ClickEditSettingTab extends PluginSettingTab {
 			}
 		};
 		renderList();
+	}
+}
+
+/** 元に戻せない操作の前に確認する */
+class ConfirmModal extends Modal {
+	constructor(
+		app: App,
+		private heading: string,
+		private message: string,
+		private action: string,
+		private onConfirm: () => Promise<void>
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.titleEl.setText(this.heading);
+		this.contentEl.createEl("p", { text: this.message });
+		new Setting(this.contentEl)
+			.addButton((btn) => btn.setButtonText(t().cancel).onClick(() => this.close()))
+			.addButton((btn) =>
+				btn
+					.setButtonText(this.action)
+					.setWarning()
+					.onClick(async () => {
+						this.close();
+						await this.onConfirm();
+					})
+			);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
 	}
 }

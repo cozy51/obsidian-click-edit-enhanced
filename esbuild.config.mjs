@@ -6,7 +6,7 @@ const mode = process.argv[2];
 
 if (mode === "test") {
   await esbuild.build({
-    entryPoints: ["test/locate.test.ts", "test/dom.test.ts", "test/menu.test.ts", "test/file-open.test.ts", "test/escape.test.ts", "test/recent-tab.test.ts", "test/fold.test.ts"],
+    entryPoints: ["test/locate.test.ts", "test/dom.test.ts", "test/menu.test.ts", "test/file-open.test.ts", "test/escape.test.ts", "test/recent-tab.test.ts", "test/fold.test.ts", "test/last-link.test.ts"],
     external: ["jsdom", "electron"],
     // Obsidian 本体はテスト環境にないため、最小限の代替モジュールを使う
     alias: { obsidian: "./test/obsidian-stub.ts" },

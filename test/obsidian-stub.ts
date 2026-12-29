@@ -162,6 +162,13 @@ export class WorkspaceLeaf {
 
 /** src/main.ts を読み込むために必要な最小限の代替 */
 export class MarkdownView {}
+export class MarkdownRenderChild {
+	constructor(public containerEl: HTMLElement) {}
+}
+export const editorInfoField = {};
+export const editorLivePreviewField = {};
+export const getLinkpath = (link: string) => link.split("#")[0];
+export class Modal {}
 export class PluginSettingTab {}
 export class FuzzySuggestModal {}
 export class Setting {}

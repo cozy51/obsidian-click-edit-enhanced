@@ -1,0 +1,69 @@
+/*
+ * 最終クリックリンクの強調表示。
+ * - このプラグインが付けるクラスだけを対象にし、文字色・余白・文字サイズは変更しない
+ * - 下線と枠線は、行間やリンクの位置が変わらないよう box-shadow で描く
+ * - クラスを重ねて詳細度を上げ、テーマの a:hover などより優先する（!important は使わない）
+ */
+.clickedit-last-link {
+	--clickedit-link-bg: var(--clickedit-link-bg-light, rgba(255, 243, 163, 1));
+	--clickedit-link-line: var(--clickedit-link-line-light, rgb(140, 134, 90));
+}
+
+.theme-dark .clickedit-last-link {
+	--clickedit-link-bg: var(--clickedit-link-bg-dark, rgba(255, 243, 163, 0.15));
+	--clickedit-link-line: var(--clickedit-link-line-dark, rgb(255, 243, 163));
+}
+
+.clickedit-last-link.clickedit-last-link {
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.clickedit-last-link.clickedit-last-link.clickedit-last-link-background {
+	background-color: var(--clickedit-link-bg);
+}
+
+.clickedit-last-link.clickedit-last-link.clickedit-last-link-underline {
+	box-shadow: inset 0 -2px 0 0 var(--clickedit-link-line);
+}
+
+.clickedit-last-link.clickedit-last-link.clickedit-last-link-outline {
+	box-shadow: 0 0 0 1.5px var(--clickedit-link-line);
+}
+
+/* E-ink：淡い色は背景と区別できないため、線を文字と同じ色にし、背景色だけの方式にも下線を付ける */
+body.minimal-eink-light .clickedit-last-link,
+body.minimal-eink-dark .clickedit-last-link {
+	--clickedit-link-line: currentColor;
+}
+
+body.minimal-eink-light .clickedit-last-link.clickedit-last-link-background:not(.clickedit-last-link-outline),
+body.minimal-eink-dark .clickedit-last-link.clickedit-last-link-background:not(.clickedit-last-link-outline) {
+	box-shadow: inset 0 -3px 0 0 currentColor;
+}
+
+@media (monochrome), (update: slow), (prefers-contrast: more) {
+	body .clickedit-last-link.clickedit-last-link {
+		--clickedit-link-line: currentColor;
+	}
+
+	body .clickedit-last-link.clickedit-last-link.clickedit-last-link-background {
+		box-shadow: inset 0 -3px 0 0 currentColor;
+	}
+}
+
+/* OS のハイコントラストモードでは背景色と影が消えるため、アウトラインで示す */
+@media (forced-colors: active) {
+	.clickedit-last-link.clickedit-last-link {
+		outline: 1px solid currentColor;
+	}
+}
+
+/* 印刷・PDF エクスポートには表示しない */
+@media print {
+	body .clickedit-last-link.clickedit-last-link.clickedit-last-link {
+		background-color: transparent;
+		box-shadow: none;
+		outline: none;
+	}
+}
