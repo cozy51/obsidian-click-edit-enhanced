@@ -72,6 +72,11 @@ body.minimal-eink-dark .clickedit-last-link.clickedit-last-link-background:not(.
  * リンク編集の拡張。色はすべてテーマの変数を使う
  * ------------------------------------------------------------------ */
 
+/* Obsidian が付ける下線と重なり、線が濃くなるのを防ぐ */
+.markdown-source-view.mod-cm6 .cm-line .cm-underline .clickedit-link-text.cm-underline {
+	text-decoration: none;
+}
+
 /* 表示名を編集中のリンク。文字を入力するとリンクの表示名になることを示す */
 .clickedit-link-active {
 	background-color: var(--background-modifier-hover);

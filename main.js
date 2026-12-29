@@ -2264,7 +2264,7 @@ var ConcealView = class {
   decorate(state) {
     const { ranges } = state.selection;
     this.decorations = import_view2.Decoration.set(
-      this.links.filter((l) => ranges.some((r) => r.from <= l.to && r.to >= l.from)).flatMap((l) => {
+      this.links.flatMap((l) => {
         const active = ranges.some((r) => r.empty && l.text.from <= r.head && r.head <= l.text.to);
         return [hide.range(l.from, l.text.from), (active ? activeMark : nameMark).range(l.text.from, l.text.to), hide.range(l.text.to, l.to)];
       })
