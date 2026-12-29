@@ -31,24 +31,15 @@
 	box-shadow: 0 0 0 1.5px var(--clickedit-link-line);
 }
 
-/* E-ink：淡い色は背景と区別できないため、線を文字と同じ色にし、背景色だけの方式にも下線を付ける */
+/* E-ink：淡い線は背景と区別できないため、文字と同じ色にする。選んだ方式にない線は足さない */
 body.minimal-eink-light .clickedit-last-link,
 body.minimal-eink-dark .clickedit-last-link {
 	--clickedit-link-line: currentColor;
 }
 
-body.minimal-eink-light .clickedit-last-link.clickedit-last-link-background:not(.clickedit-last-link-outline),
-body.minimal-eink-dark .clickedit-last-link.clickedit-last-link-background:not(.clickedit-last-link-outline) {
-	box-shadow: inset 0 -3px 0 0 currentColor;
-}
-
 @media (monochrome), (update: slow), (prefers-contrast: more) {
 	body .clickedit-last-link.clickedit-last-link {
 		--clickedit-link-line: currentColor;
-	}
-
-	body .clickedit-last-link.clickedit-last-link.clickedit-last-link-background {
-		box-shadow: inset 0 -3px 0 0 currentColor;
 	}
 }
 

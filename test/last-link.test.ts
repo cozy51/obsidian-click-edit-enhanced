@@ -68,6 +68,7 @@ const alpha = (hex: string, key: string) => Number(/([\d.]+)\)$/.exec(highlightV
 eq("暗いテーマでは明るい色を透過", alpha("#ffffff", "--clickedit-link-bg-dark") < 0.3, true);
 eq("明るいテーマでは暗い色を透過", alpha("#000080", "--clickedit-link-bg-light") < 0.3, true);
 eq("方式ごとのクラス", highlightClasses("background-underline"), ["clickedit-last-link", "clickedit-last-link-background", "clickedit-last-link-underline"]);
+eq("背景色＋枠線のクラス", highlightClasses(normalizeStyle("background-outline")), ["clickedit-last-link", "clickedit-last-link-background", "clickedit-last-link-outline"]);
 
 // ---- 記録の管理（閲覧ビュー） ----
 async function controller() {
