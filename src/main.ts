@@ -8,6 +8,7 @@ import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-me
 import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
 import { EscapeGuard, escapeExtension } from "./escape";
 import { FileOpener, loadExtensionMap } from "./file-open";
+import { FoldController } from "./fold";
 import { normalizeHistoryLimit, RecentTabSwitcher } from "./recent-tab";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -102,6 +103,9 @@ export default class ClickEditPlugin extends Plugin {
 
 		// タブを閉じたとき、直前まで使用していたタブに戻る
 		new RecentTabSwitcher(this.app, () => this.settings).attach(this);
+
+		// パネル・フォルダ・ノート内の折りたたみと展開
+		new FoldController(this.app, () => this.settings).attach(this);
 
 		this.registerEvent(
 			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))

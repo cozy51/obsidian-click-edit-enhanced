@@ -14,6 +14,18 @@ export class TFile {
 	}
 }
 
+export class TFolder {
+	children: (TFile | TFolder)[] = [];
+	name: string;
+	constructor(public path: string, public parent: TFolder | null = null) {
+		this.name = path.split("/").pop()!;
+		parent?.children.push(this);
+	}
+	isRoot(): boolean {
+		return this.path === "/";
+	}
+}
+
 export class FileSystemAdapter {}
 
 /** 表示した通知の記録 */
@@ -151,5 +163,6 @@ export class WorkspaceLeaf {
 /** src/main.ts を読み込むために必要な最小限の代替 */
 export class MarkdownView {}
 export class PluginSettingTab {}
+export class FuzzySuggestModal {}
 export class Setting {}
 export const getLanguage = () => "ja";

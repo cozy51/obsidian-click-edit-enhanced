@@ -2,12 +2,13 @@ import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
 import type ClickEditPlugin from "./main";
 import { t } from "./i18n";
 import { defaultExtensionMap, FileOpenSettings, parseExtensions } from "./file-open";
+import { DEFAULT_FOLD_SETTINGS, FOLD_LEVEL_MAX, FoldSettings } from "./fold";
 import { RecentTabSettings, TAB_HISTORY_DEFAULT, TAB_HISTORY_MAX, TAB_HISTORY_MIN } from "./recent-tab";
 
 export type EditMode = "live" | "source";
 export type CursorPosition = "line-start" | "line-end" | "click";
 
-export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings {
+export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings, FoldSettings {
 	doubleClickToEdit: boolean;
 	tripleClickForSource: boolean;
 	escapeToReading: boolean;
@@ -21,6 +22,9 @@ export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings {
 	/** カーソルから 2 番目の位置に移動する右クリックメニューの項目名（1 行に 1 項目） */
 	pinnedMenuItems: string;
 }
+
+/** オン／オフの設定項目 */
+type BooleanSetting = { [K in keyof ClickEditSettings]: ClickEditSettings[K] extends boolean ? K : never }[keyof ClickEditSettings];
 
 export const DEFAULT_SETTINGS: ClickEditSettings = {
 	doubleClickToEdit: true,
@@ -39,6 +43,7 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	openFileExtensions: defaultExtensionMap(),
 	returnToRecentTab: true,
 	tabHistoryLimit: TAB_HISTORY_DEFAULT,
+	...DEFAULT_FOLD_SETTINGS,
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -52,7 +57,7 @@ export class ClickEditSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		containerEl.empty();
 
-		const toggle = (name: string, desc: string, key: "doubleClickToEdit" | "tripleClickForSource" | "escapeToReading" | "ignoreCodeBlocks" | "ignoreInteractive" | "exitMenuItem" | "deleteLineMenuItem" | "adaptiveMenuOrder" | "returnToRecentTab") =>
+		const toggle = (name: string, desc: string, key: BooleanSetting) =>
 			new Setting(containerEl)
 				.setName(name)
 				.setDesc(desc)
@@ -130,6 +135,42 @@ export class ClickEditSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					})
 			);
+
+		new Setting(containerEl).setName(s.foldSectionName).setHeading();
+		toggle(s.foldEnabledName, s.foldEnabledDesc, "foldEnabled");
+		toggle(s.foldFilesName, s.foldFilesDesc, "foldFileExplorer");
+		toggle(s.foldTagsName, s.foldTagsDesc, "foldTags");
+		toggle(s.foldSearchName, s.foldSearchDesc, "foldSearch");
+		toggle(s.foldBookmarksName, s.foldBookmarksDesc, "foldBookmarks");
+		toggle(s.foldHeadingsName, s.foldHeadingsDesc, "foldHeadings");
+		toggle(s.foldListsName, s.foldListsDesc, "foldLists");
+		toggle(s.foldMenuName, s.foldMenuDesc, "foldMenu");
+		toggle(s.foldStartupName, s.foldStartupDesc, "foldOnStartup");
+		new Setting(containerEl)
+			.setName(s.foldStartupLevelName)
+			.setDesc(s.foldStartupLevelDesc)
+			.addSlider((sl) =>
+				sl
+					.setLimits(0, FOLD_LEVEL_MAX, 1)
+					.setValue(settings.foldStartupLevel)
+					.setDynamicTooltip()
+					.onChange(async (v) => {
+						settings.foldStartupLevel = v;
+						await this.plugin.saveSettings();
+					})
+			);
+		new Setting(containerEl)
+			.setName(s.foldExcludedName)
+			.setDesc(s.foldExcludedDesc)
+			.addTextArea((ta) => {
+				ta.setPlaceholder("attachments")
+					.setValue(settings.foldExcludedFolders)
+					.onChange(async (v) => {
+						settings.foldExcludedFolders = v;
+						await this.plugin.saveSettings();
+					});
+				ta.inputEl.rows = 3;
+			});
 
 		this.displayFileSection(containerEl);
 	}
