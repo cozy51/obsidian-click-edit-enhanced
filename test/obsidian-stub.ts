@@ -3,7 +3,7 @@
  * 実際の Obsidian と同様に、メニュー項目は .menu > .menu-group > .menu-item の構造で、
  * セクションの切れ目に .menu-separator が入る。キーボードの上下キーは items 配列の順で選択が移動する。
  */
-export const Platform = { isMacOS: false, isDesktopApp: true };
+export const Platform = { isMacOS: false, isDesktopApp: true, isPhone: false };
 
 export class TFile {
 	name: string;
@@ -136,6 +136,17 @@ export class Plugin {
 }
 
 export type WorkspaceWindow = { win: Window };
+
+/**
+ * タブ（WorkspaceLeaf）。実際の Obsidian と同様、detach は親のタブグループから自身を取り除く。
+ * タブグループ側の動作は test/recent-tab.test.ts で模している。
+ */
+export class WorkspaceLeaf {
+	parent: { removeChild(leaf: WorkspaceLeaf): void } | null = null;
+	detach(): void {
+		this.parent?.removeChild(this);
+	}
+}
 
 /** src/main.ts を読み込むために必要な最小限の代替 */
 export class MarkdownView {}
