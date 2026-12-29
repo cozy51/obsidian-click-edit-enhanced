@@ -366,6 +366,15 @@ export class LastLinkHighlighter {
 		}
 	}
 
+	/** クリック以外の操作（リンクのメニューなど）で開いたリンクを記録する */
+	rememberAt(view: EditorView, pos: number): void {
+		const editor = this.editorOf(view.dom);
+		if (!this.active || !editor?.path) return;
+		const { text, links } = this.parse(editor.path, editor.view.state.doc.toString());
+		const link = editor.view === view ? links.find((l) => l.from === pos) : undefined;
+		if (link) this.remember(editor.path, text, links, link);
+	}
+
 	private clickReading(anchor: HTMLElement): boolean {
 		for (let n: HTMLElement | null = anchor; n; n = n.parentElement) {
 			const section = this.sections.get(n);
@@ -531,7 +540,7 @@ class LiveEditor {
 	private widgetObserver: MutationObserver | null = null;
 	private widgetTimer: number | null = null;
 
-	constructor(private view: EditorView, private owner: LastLinkHighlighter) {
+	constructor(readonly view: EditorView, private owner: LastLinkHighlighter) {
 		owner.editors.set(view.dom, this);
 		this.resolve();
 		this.requestRefresh();

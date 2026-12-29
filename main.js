@@ -1,3 +1,34 @@
+/*
+# 第三者のライセンス
+
+## Link Hover Reveal
+
+「リンク編集の拡張」（`src/link-edit.ts`・`src/link-edit-state.ts`）は、[Link Hover Reveal](https://github.com/mat-paradela/link-hover-reveal) v0.2.4 をもとにしています。
+
+```text
+MIT License
+
+Copyright (c) 2026 Matías Paradela
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+*/
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -32,11 +63,11 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian8 = require("obsidian");
-var import_view3 = require("@codemirror/view");
+var import_obsidian10 = require("obsidian");
+var import_view5 = require("@codemirror/view");
 
 // src/settings.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian8 = require("obsidian");
 
 // src/i18n.ts
 var obsidian = __toESM(require("obsidian"));
@@ -102,6 +133,29 @@ var en = {
   lastLinkClearAllConfirm: "Clear the records of {count} note(s)? This cannot be undone.",
   lastLinkClearedAll: "Cleared all records.",
   cancel: "Cancel",
+  linkEditSection: "Enhanced link editing",
+  linkEditConflict: 'Paused because the "Link Hover Reveal" plugin is enabled. Disable that plugin to use these features.',
+  linkEditEnabledName: "Enable enhanced link editing",
+  linkEditEnabledDesc: "Edit links in Live Preview without seeing Markdown syntax. When off, all of the features below stop.",
+  linkEditConcealName: "Hide Markdown link syntax",
+  linkEditConcealDesc: "In Live Preview, keep brackets and URLs hidden even when the cursor is on a link. Click a link to edit its text, and Ctrl/Cmd+click to open it.",
+  linkEditHoverName: "Show a menu when hovering over links",
+  linkEditHoverDesc: "Show the destination with buttons to copy, open, and edit it. Works in Live Preview.",
+  linkEditWikiName: "Apply to wikilinks",
+  linkEditWikiDesc: "Also apply these features to [[Note]] and [[Note|Alias]]. Embeds are not affected.",
+  linkEditDelayName: "Hover menu delay",
+  linkEditDelayDesc: "Time before the menu appears, in milliseconds.",
+  linkEditCommand: "Edit link at cursor",
+  linkEditCopy: "Copy link destination",
+  linkEditOpen: "Open link",
+  linkEditEdit: "Edit link destination",
+  linkEditInput: "Link destination",
+  linkEditSave: "Save",
+  linkEditCopied: "Copied the link destination.",
+  linkEditCopyFailed: "Could not copy the link destination.",
+  linkEditChanged: "The link has changed, so the edit was not saved.",
+  linkEditInvalid: "This cannot be used as a link destination.",
+  linkEditUnsafe: "This link cannot be opened for security reasons.",
   tabSection: "Tab actions",
   recentTabName: "Return to the most recently used tab",
   recentTabDesc: "When you close a tab, automatically switch to the tab you were using just before it.",
@@ -244,6 +298,29 @@ var ja = {
   lastLinkClearAllConfirm: "{count}\u4EF6\u306E\u30CE\u30FC\u30C8\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2\u3057\u307E\u3059\u3002\u3053\u306E\u64CD\u4F5C\u306F\u5143\u306B\u623B\u305B\u307E\u305B\u3093\u3002",
   lastLinkClearedAll: "\u3059\u3079\u3066\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2\u3057\u307E\u3057\u305F\u3002",
   cancel: "\u30AD\u30E3\u30F3\u30BB\u30EB",
+  linkEditSection: "\u30EA\u30F3\u30AF\u7DE8\u96C6\u306E\u62E1\u5F35",
+  linkEditConflict: "\u300CLink Hover Reveal\u300D\u30D7\u30E9\u30B0\u30A4\u30F3\u304C\u6709\u52B9\u306A\u305F\u3081\u3001\u505C\u6B62\u3057\u3066\u3044\u307E\u3059\u3002\u4F7F\u7528\u3059\u308B\u306B\u306F\u3001\u540C\u30D7\u30E9\u30B0\u30A4\u30F3\u3092\u7121\u52B9\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
+  linkEditEnabledName: "\u30EA\u30F3\u30AF\u7DE8\u96C6\u306E\u62E1\u5F35\u3092\u6709\u52B9\u306B\u3059\u308B",
+  linkEditEnabledDesc: "\u30E9\u30A4\u30D6\u30D7\u30EC\u30D3\u30E5\u30FC\u3067\u3001Markdown \u306E\u8A18\u53F7\u3092\u610F\u8B58\u305B\u305A\u306B\u30EA\u30F3\u30AF\u3092\u7DE8\u96C6\u3067\u304D\u307E\u3059\u3002\u30AA\u30D5\u306B\u3059\u308B\u3068\u3001\u4EE5\u4E0B\u306E\u6A5F\u80FD\u304C\u3059\u3079\u3066\u6B62\u307E\u308A\u307E\u3059\u3002",
+  linkEditConcealName: "Markdown\u30EA\u30F3\u30AF\u8A18\u53F7\u3092\u975E\u8868\u793A\u306B\u3059\u308B",
+  linkEditConcealDesc: "\u30E9\u30A4\u30D6\u30D7\u30EC\u30D3\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u304C\u30EA\u30F3\u30AF\u4E0A\u306B\u3042\u3063\u3066\u3082\u62EC\u5F27\u3084 URL \u3092\u8868\u793A\u3057\u307E\u305B\u3093\u3002\u30AF\u30EA\u30C3\u30AF\u3067\u8868\u793A\u540D\u3092\u7DE8\u96C6\u3057\u3001Ctrl\uFF08Cmd\uFF09+\u30AF\u30EA\u30C3\u30AF\u3067\u30EA\u30F3\u30AF\u3092\u958B\u304D\u307E\u3059\u3002",
+  linkEditHoverName: "\u30EA\u30F3\u30AF\u306E\u30DB\u30D0\u30FC\u30E1\u30CB\u30E5\u30FC\u3092\u8868\u793A\u3059\u308B",
+  linkEditHoverDesc: "\u30EA\u30F3\u30AF\u306B\u30DE\u30A6\u30B9\u3092\u5408\u308F\u305B\u308B\u3068\u3001\u30EA\u30F3\u30AF\u5148\u3068\u3001\u30B3\u30D4\u30FC\u30FB\u958B\u304F\u30FB\u7DE8\u96C6\u306E\u30DC\u30BF\u30F3\u3092\u8868\u793A\u3057\u307E\u3059\uFF08\u30E9\u30A4\u30D6\u30D7\u30EC\u30D3\u30E5\u30FC\uFF09\u3002",
+  linkEditWikiName: "Wiki\u30EA\u30F3\u30AF\u306B\u3082\u9069\u7528\u3059\u308B",
+  linkEditWikiDesc: "[[\u30CE\u30FC\u30C8]] \u3084 [[\u30CE\u30FC\u30C8|\u8868\u793A\u540D]] \u3082\u5BFE\u8C61\u306B\u3057\u307E\u3059\u3002\u57CB\u3081\u8FBC\u307F\u306F\u5BFE\u8C61\u5916\u3067\u3059\u3002",
+  linkEditDelayName: "\u30DB\u30D0\u30FC\u30E1\u30CB\u30E5\u30FC\u306E\u8868\u793A\u5F85\u3061\u6642\u9593",
+  linkEditDelayDesc: "\u30DE\u30A6\u30B9\u3092\u5408\u308F\u305B\u3066\u304B\u3089\u30E1\u30CB\u30E5\u30FC\u3092\u8868\u793A\u3059\u308B\u307E\u3067\u306E\u6642\u9593\uFF08\u30DF\u30EA\u79D2\uFF09\u3002",
+  linkEditCommand: "\u30AB\u30FC\u30BD\u30EB\u4F4D\u7F6E\u306E\u30EA\u30F3\u30AF\u3092\u7DE8\u96C6",
+  linkEditCopy: "\u30EA\u30F3\u30AF\u5148\u3092\u30B3\u30D4\u30FC",
+  linkEditOpen: "\u30EA\u30F3\u30AF\u3092\u958B\u304F",
+  linkEditEdit: "\u30EA\u30F3\u30AF\u5148\u3092\u7DE8\u96C6",
+  linkEditInput: "\u30EA\u30F3\u30AF\u5148",
+  linkEditSave: "\u4FDD\u5B58",
+  linkEditCopied: "\u30EA\u30F3\u30AF\u5148\u3092\u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F\u3002",
+  linkEditCopyFailed: "\u30EA\u30F3\u30AF\u5148\u3092\u30B3\u30D4\u30FC\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002",
+  linkEditChanged: "\u30EA\u30F3\u30AF\u304C\u5909\u66F4\u3055\u308C\u305F\u305F\u3081\u3001\u4FDD\u5B58\u3057\u307E\u305B\u3093\u3067\u3057\u305F\u3002",
+  linkEditInvalid: "\u30EA\u30F3\u30AF\u5148\u3068\u3057\u3066\u4F7F\u7528\u3067\u304D\u306A\u3044\u5185\u5BB9\u3067\u3059\u3002",
+  linkEditUnsafe: "\u5B89\u5168\u306E\u305F\u3081\u3001\u3053\u306E\u30EA\u30F3\u30AF\u306F\u958B\u3051\u307E\u305B\u3093\u3002",
   tabSection: "\u30BF\u30D6\u64CD\u4F5C",
   recentTabName: "\u6700\u8FD1\u4F7F\u7528\u3057\u305F\u30BF\u30D6\u306B\u623B\u308B",
   recentTabDesc: "\u30BF\u30D6\u3092\u9589\u3058\u305F\u3068\u304D\u3001\u76F4\u524D\u307E\u3067\u4F7F\u7528\u3057\u3066\u3044\u305F\u30BF\u30D6\u306B\u81EA\u52D5\u7684\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\u3002",
@@ -1148,7 +1225,7 @@ function normalizeLabel(s) {
 function normalizeNewlines(text) {
   return text.includes("\r") ? text.replace(/\r\n?/g, "\n") : text;
 }
-function parseLinks(source) {
+function parseLinks(source, anyScheme = false) {
   var _a, _b;
   const text = normalizeNewlines(source);
   const links = [];
@@ -1169,13 +1246,21 @@ function parseLinks(source) {
     let to = from + m[0].length;
     let target;
     let label;
+    let nameRange;
+    let dest;
     if (g.wiki !== void 0) {
       const pipe = g.wiki.search(/\\?\|/);
       target = (pipe < 0 ? g.wiki : g.wiki.slice(0, pipe)).trim();
       label = pipe < 0 ? target.replace(/^#/, "").replace(/#/g, ">") : g.wiki.slice(pipe).replace(/^\\?\|/, "");
+      const start = from + 2 + (g.wiki.length - g.wiki.trimStart().length);
+      dest = { from: start, to: start + target.length };
+      if (pipe >= 0) nameRange = { from: from + 2 + g.wiki.indexOf("|") + 1, to: to - 2 };
     } else if (g.text !== void 0) {
       target = (_b = g.angled) != null ? _b : g.dest;
-      label = text.slice(from + 1, from + 1 + g.text.length);
+      nameRange = { from: from + 1, to: from + 1 + g.text.length };
+      label = text.slice(nameRange.from, nameRange.to);
+      const start = nameRange.to + 2 + /^[ \t]*/.exec(masked.slice(nameRange.to + 2, to))[0].length;
+      dest = { from: start, to: start + target.length + (g.angled ? 2 : 0) };
     } else if (g.auto) {
       target = label = g.auto;
     } else {
@@ -1184,9 +1269,9 @@ function parseLinks(source) {
       to = from + target.length;
     }
     const web = g.wiki === void 0 && WEB.test(target);
-    if (!target || !web && g.wiki === void 0 && SCHEME.test(target)) continue;
+    if (!target || !anyScheme && !web && g.wiki === void 0 && SCHEME.test(target)) continue;
     for (; counted < from; counted++) if (text[counted] === "\n") line++;
-    links.push({ raw: text.slice(from, to), target, label: normalizeLabel(label), web, from, to, line });
+    links.push({ raw: text.slice(from, to), target, label: normalizeLabel(label), web, from, to, line, text: nameRange, dest });
   }
   return links;
 }
@@ -1604,6 +1689,14 @@ var LastLinkHighlighter = class {
       console.warn("ClickEdit: failed to record the clicked link", e);
     }
   }
+  /** クリック以外の操作（リンクのメニューなど）で開いたリンクを記録する */
+  rememberAt(view, pos) {
+    const editor = this.editorOf(view.dom);
+    if (!this.active || !(editor == null ? void 0 : editor.path)) return;
+    const { text, links } = this.parse(editor.path, editor.view.state.doc.toString());
+    const link = editor.view === view ? links.find((l) => l.from === pos) : void 0;
+    if (link) this.remember(editor.path, text, links, link);
+  }
   clickReading(anchor) {
     for (let n = anchor; n; n = n.parentElement) {
       const section = this.sections.get(n);
@@ -1920,8 +2013,672 @@ function isReplaced(update) {
   return replaced;
 }
 
-// src/recent-tab.ts
+// src/link-edit.ts
+var import_obsidian6 = require("obsidian");
+var import_view3 = require("@codemirror/view");
+
+// src/link-edit-state.ts
+var import_language = require("@codemirror/language");
+var import_state2 = require("@codemirror/state");
+var import_view2 = require("@codemirror/view");
 var import_obsidian5 = require("obsidian");
+var wikiFacet = import_state2.Facet.define({ combine: (values) => values.some(Boolean) });
+var isLivePreview = (state) => state.field(import_obsidian5.editorLivePreviewField, false) === true;
+var NOT_LINK = /comment|image|code|math|frontmatter/;
+function linksOnLine(state, line) {
+  if (!line.text.includes("](") && !line.text.includes("[[")) return [];
+  const tree = (0, import_language.syntaxTree)(state);
+  const links = [];
+  for (const l of parseLinks(line.text, true)) {
+    if (!l.dest) continue;
+    const shift = (s) => ({ from: line.from + s.from, to: line.from + s.to });
+    const wiki = l.raw.startsWith("[[");
+    const name = tree.resolveInner(line.from + (wiki ? l.dest.from : l.from), 1).name;
+    if (NOT_LINK.test(name) || !/link/.test(name)) continue;
+    links.push({
+      ...shift(l),
+      wiki,
+      url: !wiki && SCHEME.test(l.target),
+      target: wiki ? l.target : l.target.replace(/\\([!-/:-@[-`{-~])/g, "$1"),
+      dest: shift(l.dest),
+      text: l.text ? shift(l.text) : null
+    });
+  }
+  return links;
+}
+function linkAt(state, pos, wiki) {
+  var _a;
+  return (_a = linksOnLine(state, state.doc.lineAt(pos)).find((l) => l.from <= pos && pos <= l.to && (wiki || !l.wiki))) != null ? _a : null;
+}
+function namedLinks(state, line) {
+  const wiki = state.facet(wikiFacet);
+  return linksOnLine(state, line).filter((l) => {
+    const text = l.text && state.sliceDoc(l.text.from, l.text.to);
+    return !!text && !!text.trim() && !text.includes("![") && (wiki || !l.wiki);
+  });
+}
+function concealedLinks(state, line) {
+  if (!isLivePreview(state)) return [];
+  const authoring = state.field(authoringField, false);
+  return namedLinks(state, line).filter((l) => !authoring || l.to <= authoring.from || l.from >= authoring.to);
+}
+var authoringField = import_state2.StateField.define({
+  create: () => null,
+  update(value, tr) {
+    if (!tr.docChanged && !tr.selection) return value;
+    const { head } = tr.newSelection.main;
+    const inside = (s) => s.from < head && head < s.to;
+    if (value) {
+      const mapped = { from: tr.changes.mapPos(value.from, -1), to: tr.changes.mapPos(value.to, 1) };
+      if (inside(mapped)) return mapped;
+    }
+    if (!tr.docChanged || !tr.isUserEvent("input")) return null;
+    const line = tr.newDoc.lineAt(head);
+    const link = parseLinks(line.text, true).find((l) => l.text && l.from < head - line.from && head - line.from < l.to);
+    if (!link) return null;
+    const before = tr.startState.selection.main.head;
+    const old = namedLinks(tr.startState, tr.startState.doc.lineAt(before));
+    if (old.some((l) => l.from <= before && before <= l.to)) return null;
+    return { from: line.from + link.from, to: line.from + link.to };
+  }
+});
+function deleteVisible(state, pos, forward) {
+  for (; ; ) {
+    const line = state.doc.lineAt(pos);
+    const links = concealedLinks(state, line);
+    const link = links.find(
+      (l) => forward ? l.from <= pos && pos < l.text.from || l.text.to <= pos && pos < l.to : l.from < pos && pos <= l.text.from || l.text.to < pos && pos <= l.to
+    );
+    if (link) {
+      pos = forward ? pos < link.text.from ? link.text.from : link.to : pos > link.text.from ? link.text.to : link.from;
+      continue;
+    }
+    if (pos === (forward ? state.doc.length : 0)) return { changes: [], at: pos, offset: 0 };
+    let from = pos;
+    let to = pos;
+    if (forward) to = pos === line.to ? pos + 1 : line.from + (0, import_state2.findClusterBreak)(line.text, pos - line.from, true);
+    else from = pos === line.from ? pos - 1 : line.from + (0, import_state2.findClusterBreak)(line.text, pos - line.from, false);
+    const emptied = links.find((l) => from <= l.text.from && l.text.to <= to);
+    if (emptied) [from, to] = [emptied.from, emptied.to];
+    return { changes: [{ from, to }], at: from, offset: 0 };
+  }
+}
+function insertInto(state, link, pos, insert) {
+  if (insert.includes("\n")) {
+    if (pos === link.text.to) return { changes: [{ from: link.to, to: link.to, insert }], at: link.to, offset: insert.length };
+    if (pos === link.text.from) return { changes: [{ from: link.from, to: link.from, insert }], at: link.from, offset: insert.length };
+    const head = state.sliceDoc(link.from, link.text.from);
+    const tail = state.sliceDoc(link.text.to, link.to);
+    return { changes: [{ from: pos, to: pos, insert: tail + insert + head }], at: pos, offset: tail.length + insert.length + head.length };
+  }
+  if (!link.wiki && /[[\]]/.test(insert) && !/^[^[\]]*(\[[^[\]]*\][^[\]]*)*$/.test(insert)) {
+    const escaped = insert.replace(/[[\]]/g, "\\$&");
+    return { changes: [{ from: pos, to: pos, insert: escaped }], at: pos, offset: escaped.length };
+  }
+  return null;
+}
+function guardEdit(state, from, to, insert, head, typed) {
+  var _a, _b;
+  const first = state.doc.lineAt(from);
+  const links = concealedLinks(state, first);
+  if (to > first.to) links.push(...concealedLinks(state, state.doc.lineAt(to)));
+  if (from === to) {
+    const link2 = links.find((l) => l.text.from <= from && from <= l.text.to);
+    return link2 ? insertInto(state, link2, from, insert) : null;
+  }
+  const isName = !!insert.trim() && !insert.includes("\n");
+  const whole = typed && isName && !/\]\(|\[\[/.test(insert) ? links.find((l) => l.from === from && l.to === to) : void 0;
+  if (whole) ({ from, to } = whole.text);
+  const partial = links.filter((l) => l.from < to && from < l.to && !(from <= l.from && l.to <= to));
+  const kept = [];
+  let point = from;
+  for (const l of partial) {
+    if (from <= l.text.from && l.text.to <= to) {
+      if (isName && from >= l.from) {
+        point = l.text.from;
+        kept.push({ from: l.from, to: l.text.from }, { from: l.text.to, to: l.to });
+      } else {
+        from = Math.min(from, l.from);
+        to = Math.max(to, l.to);
+      }
+    } else {
+      kept.push({ from: l.from, to: l.text.from }, { from: l.text.to, to: l.to });
+      if (l.from < from && from < l.text.from) point = l.text.from;
+      else if (l.text.to < from) point = l.to;
+    }
+  }
+  if (!partial.length) return null;
+  const changes = [];
+  let pos = from;
+  for (const k of kept.sort((a, b) => a.from - b.from)) {
+    if (k.to <= pos || k.from >= to) continue;
+    if (k.from > pos) changes.push({ from: pos, to: k.from });
+    pos = k.to;
+  }
+  if (pos < to) changes.push({ from: pos, to });
+  if (!changes.length && !insert) return deleteVisible(state, head === from ? from : to, head === from);
+  const link = partial.find((l) => l.text.from <= point && point <= l.text.to);
+  const inserted = insert ? link && insertInto(state, link, point, insert) || { changes: [{ from: point, to: point, insert }], at: point, offset: insert.length } : null;
+  if (inserted) changes.push(...inserted.changes);
+  return { changes, at: (_a = inserted == null ? void 0 : inserted.at) != null ? _a : from, offset: (_b = inserted == null ? void 0 : inserted.offset) != null ? _b : 0 };
+}
+function guardTransaction(tr) {
+  const state = tr.startState;
+  if (!tr.docChanged || !(tr.isUserEvent("input") || tr.isUserEvent("delete")) || !isLivePreview(state)) return null;
+  const ranges = state.selection.ranges;
+  const edits = [];
+  let guarded = false;
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    const insert = inserted.toString();
+    const caret = ranges.find((r) => r.empty && from <= r.head && r.head <= to);
+    const edit = guardEdit(state, from, to, insert, caret ? caret.head : null, tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"));
+    if (edit) guarded = true;
+    edits.push(edit != null ? edit : { changes: [{ from, to, insert }], at: from, offset: insert.length });
+  }, true);
+  if (!guarded) return null;
+  const changes = state.changes(edits.flatMap((e) => e.changes));
+  const cursors = edits.map((e) => import_state2.EditorSelection.cursor(changes.mapPos(e.at, -1) + e.offset));
+  return {
+    changes,
+    selection: ranges.length === cursors.length ? import_state2.EditorSelection.create(cursors, state.selection.mainIndex) : import_state2.EditorSelection.single(cursors[0].head),
+    effects: tr.effects,
+    userEvent: tr.annotation(import_state2.Transaction.userEvent),
+    scrollIntoView: true
+  };
+}
+function snapCursor(tr) {
+  if (!tr.selection && !tr.docChanged) return null;
+  const hidden = (l, pos) => !!l.text && (l.from < pos && pos < l.text.from || l.text.to < pos && pos < l.to);
+  let moved = false;
+  const move = (r) => {
+    if (!r.empty) return r;
+    const line = tr.newDoc.lineAt(r.head);
+    if (!line.text.includes("](") && !line.text.includes("[[")) return r;
+    if (!parseLinks(line.text, true).some((l) => hidden(l, r.head - line.from))) return r;
+    const link = concealedLinks(tr.state, tr.state.doc.lineAt(r.head)).find((l) => hidden(l, r.head));
+    if (!link) return r;
+    moved = true;
+    return import_state2.EditorSelection.cursor(r.head < link.text.from ? link.from : link.to, r.assoc, void 0, r.goalColumn);
+  };
+  const ranges = tr.newSelection.ranges.map(move);
+  return moved ? { selection: import_state2.EditorSelection.create(ranges, tr.newSelection.mainIndex), sequential: true } : null;
+}
+var editFilter = import_state2.EditorState.transactionFilter.of((tr) => {
+  const guarded = guardTransaction(tr);
+  if (guarded) return guarded;
+  const snapped = snapCursor(tr);
+  return snapped ? [tr, snapped] : tr;
+});
+function clipboardText(text, state) {
+  const ranges = state.selection.ranges.filter((r) => !r.empty);
+  if (!ranges.length || text !== ranges.map((r) => state.sliceDoc(r.from, r.to)).join(state.lineBreak)) return text;
+  return ranges.map((r) => {
+    let { from, to } = r;
+    let head = "";
+    let tail = "";
+    const last = state.doc.lineAt(to);
+    const start = state.doc.lineAt(from);
+    for (const l of start.from === last.from ? concealedLinks(state, start) : [...concealedLinks(state, start), ...concealedLinks(state, last)]) {
+      if (l.to <= r.from || l.from >= r.to || r.from <= l.from && l.to <= r.to) continue;
+      const all = r.from <= l.text.from && l.text.to <= r.to;
+      if (r.from >= l.text.from && r.to <= l.text.to) continue;
+      if (all) [from, to] = [Math.min(from, l.from), Math.max(to, l.to)];
+      else if (r.from <= l.from) [to, tail] = [l.from, state.sliceDoc(l.text.from, Math.max(l.text.from, r.to))];
+      else [from, head] = [l.to, state.sliceDoc(r.from, l.text.to)];
+    }
+    return head + state.sliceDoc(from, Math.max(from, to)) + tail;
+  }).join(state.lineBreak);
+}
+var hide = import_view2.Decoration.replace({});
+var nameMark = import_view2.Decoration.mark({ class: "clickedit-link-text cm-underline" });
+var activeMark = import_view2.Decoration.mark({ class: "clickedit-link-text clickedit-link-active cm-underline" });
+var ConcealView = class {
+  constructor(view) {
+    this.decorations = import_view2.Decoration.none;
+    /** カーソルが途中で止まらない範囲 */
+    this.atomic = import_view2.Decoration.none;
+    this.links = [];
+    this.scan(view);
+    this.decorate(view.state);
+  }
+  update(u) {
+    const scan = u.docChanged || u.viewportChanged || (0, import_language.syntaxTree)(u.startState) !== (0, import_language.syntaxTree)(u.state) || isLivePreview(u.startState) !== isLivePreview(u.state) || u.startState.field(authoringField, false) !== u.state.field(authoringField, false);
+    if (scan) this.scan(u.view);
+    if (scan || u.selectionSet) this.decorate(u.state);
+  }
+  scan(view) {
+    this.links = [];
+    let end = -1;
+    for (const { from, to } of view.visibleRanges) {
+      for (let pos = Math.max(from, end + 1); pos <= to; ) {
+        const line = view.state.doc.lineAt(pos);
+        this.links.push(...concealedLinks(view.state, line));
+        end = line.to;
+        pos = line.to + 1;
+      }
+    }
+    this.atomic = import_view2.Decoration.set(
+      this.links.flatMap((l) => [hide.range(l.from, l.text.from), hide.range(l.text.to, l.to)])
+    );
+  }
+  decorate(state) {
+    const { ranges } = state.selection;
+    this.decorations = import_view2.Decoration.set(
+      this.links.filter((l) => ranges.some((r) => r.from <= l.to && r.to >= l.from)).flatMap((l) => {
+        const active = ranges.some((r) => r.empty && l.text.from <= r.head && r.head <= l.text.to);
+        return [hide.range(l.from, l.text.from), (active ? activeMark : nameMark).range(l.text.from, l.text.to), hide.range(l.text.to, l.to)];
+      })
+    );
+  }
+};
+function concealExtension(wiki) {
+  var _a, _b;
+  const plugin = import_view2.ViewPlugin.fromClass(ConcealView, {
+    decorations: (v) => v.decorations,
+    provide: (p) => import_view2.EditorView.atomicRanges.of((view) => {
+      var _a2, _b2;
+      return (_b2 = (_a2 = view.plugin(p)) == null ? void 0 : _a2.atomic) != null ? _b2 : import_view2.Decoration.none;
+    })
+  });
+  return [
+    wikiFacet.of(wiki),
+    authoringField,
+    editFilter,
+    import_state2.Prec.highest(plugin),
+    // 古い Obsidian にはないため、存在する場合だけ使う
+    (_b = (_a = import_view2.EditorView.clipboardOutputFilter) == null ? void 0 : _a.of(clipboardText)) != null ? _b : []
+  ];
+}
+
+// src/link-edit.ts
+var DEFAULT_LINK_EDIT_SETTINGS = {
+  linkEditEnabled: false,
+  linkEditConceal: true,
+  linkEditHover: true,
+  linkEditWiki: false,
+  linkEditHoverDelay: 300
+};
+var HOVER_DELAY_MAX = 2e3;
+function normalizeHoverDelay(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_LINK_EDIT_SETTINGS.linkEditHoverDelay;
+  return Math.min(HOVER_DELAY_MAX, Math.max(0, Math.round(value)));
+}
+var CONFLICTING_PLUGIN = "link-hover-reveal";
+var LINK_ELEMENT = ".cm-link, .cm-hmd-internal-link, .cm-url, .clickedit-link-text";
+var HIDE_DELAY = 250;
+var UNSAFE_URL = /^\s*(javascript|data|vbscript):/i;
+function formatDestination(value, link) {
+  const v = value.replace(/[\r\n]+/g, "").trim();
+  if (link.wiki) return v;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(v)) {
+    return v.replace(/[\s<>]/g, (c) => encodeURIComponent(c)).replace(/[()]/g, (c, i, s) => balanced(s) ? c : c === "(" ? "%28" : "%29");
+  }
+  return /[\s()]/.test(v) ? `<${v.replace(/[<>]/g, (c) => encodeURIComponent(c))}>` : v;
+}
+function balanced(s) {
+  let depth = 0;
+  for (const c of s) {
+    if (c === "(") depth++;
+    if (c === ")" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+function isValidReplacement(line, link, insert) {
+  const next = line.slice(0, link.dest.from) + insert + line.slice(link.dest.to);
+  const parsed = parseLinks(next, true).find((l) => l.from === link.from);
+  return !!(parsed == null ? void 0 : parsed.dest) && parsed.dest.from === link.dest.from && next.slice(parsed.dest.from, parsed.dest.to) === insert;
+}
+var LinkEditor = class {
+  constructor(app, getSettings, onOpen) {
+    this.app = app;
+    this.getSettings = getSettings;
+    this.onOpen = onOpen;
+    /** 登録済みの拡張。設定に合わせて中身を入れ替える */
+    this.extension = [];
+    this.popup = null;
+    this.showTimer = null;
+    /** 文字の編集のために、記号を隠したリンクを押したか */
+    this.caretPress = false;
+    /** 登録済みの拡張が、有効な状態で作られたか */
+    this.built = false;
+  }
+  attach(plugin) {
+    this.build();
+    plugin.registerEditorExtension(this.extension);
+    plugin.registerEvent(this.app.workspace.on("active-leaf-change", () => this.close()));
+    plugin.registerEvent(
+      this.app.workspace.on("layout-change", () => {
+        if (this.built !== this.isActive()) this.refresh();
+      })
+    );
+    plugin.register(() => this.close());
+    plugin.addCommand({
+      id: "edit-link-at-cursor",
+      name: t().linkEditCommand,
+      editorCheckCallback: (checking, editor) => {
+        const view = editor.cm;
+        const link = view && this.isActive() ? linkAt(view.state, view.state.selection.main.head, this.getSettings().linkEditWiki) : null;
+        if (!view || !link) return false;
+        if (!checking) this.editAtCursor(view, link);
+        return true;
+      }
+    });
+  }
+  hasConflict() {
+    var _a, _b;
+    const { plugins } = this.app;
+    return (_b = (_a = plugins == null ? void 0 : plugins.enabledPlugins) == null ? void 0 : _a.has(CONFLICTING_PLUGIN)) != null ? _b : false;
+  }
+  isActive() {
+    return this.getSettings().linkEditEnabled && !this.hasConflict();
+  }
+  /** 設定の変更を、開いているエディタに反映する */
+  refresh() {
+    this.close();
+    this.build();
+    this.app.workspace.updateOptions();
+  }
+  build() {
+    const s = this.getSettings();
+    this.extension.length = 0;
+    this.built = this.isActive();
+    if (!this.built) return;
+    if (s.linkEditConceal) this.extension.push(concealExtension(s.linkEditWiki));
+    this.extension.push(this.popupExtension());
+  }
+  // ------------------------------------------------------------------
+  // クリック（main.ts が登録する共通のイベント処理から呼ばれる）
+  // ------------------------------------------------------------------
+  /** 記号を隠したリンクの通常のクリックを、文字の編集のためのクリックにする */
+  handleMouseDown(evt) {
+    var _a;
+    this.caretPress = false;
+    if (!this.isActive()) return;
+    const target = evt.target;
+    if (!target || typeof target.closest !== "function") return;
+    if (this.popup && !this.popup.el.contains(target)) this.close();
+    if (!this.getSettings().linkEditConceal || evt.button !== 0 || evt.ctrlKey || evt.metaKey) return;
+    const hit = this.linkFrom(target);
+    if (!hit || !concealedLinks(hit.view.state, hit.view.state.doc.lineAt(hit.link.from)).some((l) => l.from === hit.link.from)) return;
+    this.caretPress = true;
+    (_a = target.closest("[draggable]")) == null ? void 0 : _a.removeAttribute("draggable");
+  }
+  /** リンクを開かずに終えるクリックか。true の場合、呼び出し元が Obsidian の処理を止める */
+  isCaretClick(evt) {
+    return this.caretPress && evt.button === 0;
+  }
+  linkFrom(target) {
+    const el = target.closest(LINK_ELEMENT);
+    const editor = el == null ? void 0 : el.closest(".cm-editor");
+    const view = editor && import_view3.EditorView.findFromDOM(editor);
+    if (!el || !view || !view.contentDOM.contains(el) || el.closest(".cm-embed-block")) return null;
+    const link = linkAt(view.state, view.posAtDOM(el), this.getSettings().linkEditWiki);
+    return link ? { view, link, el } : null;
+  }
+  // ------------------------------------------------------------------
+  // メニュー
+  // ------------------------------------------------------------------
+  popupExtension() {
+    const owner = this;
+    const hover = this.getSettings().linkEditHover;
+    return import_view3.ViewPlugin.fromClass(
+      class {
+        constructor(view) {
+          this.view = view;
+          // 表などのウィジェットの上では CodeMirror がイベントを渡さないため、DOM に直接登録する
+          this.onOver = (evt) => {
+            if (evt.target.closest(".cm-editor") === this.view.dom) owner.onMouseOver(evt);
+          };
+          this.onLeave = () => owner.onLeave();
+          this.onScroll = () => {
+            var _a;
+            owner.cancelShow();
+            if (!((_a = owner.popup) == null ? void 0 : _a.editing)) owner.close();
+          };
+          if (!hover) return;
+          view.dom.addEventListener("mouseover", this.onOver);
+          view.dom.addEventListener("mouseleave", this.onLeave);
+          view.scrollDOM.addEventListener("scroll", this.onScroll, { passive: true });
+        }
+        update(u) {
+          var _a;
+          if (((_a = owner.popup) == null ? void 0 : _a.view) === this.view) owner.popup.update(u);
+          if (u.docChanged) owner.cancelShow();
+          else if (u.selectionSet) owner.onSelect(this.view);
+        }
+        destroy() {
+          var _a;
+          this.view.dom.removeEventListener("mouseover", this.onOver);
+          this.view.dom.removeEventListener("mouseleave", this.onLeave);
+          this.view.scrollDOM.removeEventListener("scroll", this.onScroll);
+          owner.cancelShow();
+          if (((_a = owner.popup) == null ? void 0 : _a.view) === this.view) owner.close();
+        }
+      }
+    );
+  }
+  /**
+   * Obsidian 標準の右クリックメニュー「リンクを編集」は、リンク先の部分を選択する。
+   * 記号を隠していると選択した場所が見えないため、代わりに編集欄を開く。
+   */
+  onSelect(view) {
+    const { main } = view.state.selection;
+    if (main.empty) return;
+    const find = () => concealedLinks(view.state, view.state.doc.lineAt(main.from)).find((l) => l.dest.from === main.from && l.dest.to === main.to);
+    if (!find()) return;
+    view.dom.ownerDocument.defaultView.setTimeout(() => {
+      const link = view.state.selection.main.eq(main) && view.hasFocus ? find() : void 0;
+      if (!link) return;
+      view.dispatch({ selection: { anchor: link.text.to } });
+      this.editAtCursor(view, link);
+    }, 0);
+  }
+  onMouseOver(evt) {
+    var _a, _b, _c;
+    const hit = evt.buttons === 0 ? this.linkFrom(evt.target) : null;
+    if (!hit || !isLivePreview(hit.view.state)) return this.onLeave();
+    const { view, link, el } = hit;
+    if (((_a = this.popup) == null ? void 0 : _a.view) === view && this.popup.link.from === link.from) return this.popup.keep();
+    if ((_b = this.popup) == null ? void 0 : _b.editing) return;
+    (_c = this.popup) == null ? void 0 : _c.closeLater();
+    this.cancelShow();
+    const { clientX: x, clientY: y } = evt;
+    this.showTimer = view.dom.ownerDocument.defaultView.setTimeout(() => {
+      var _a2;
+      this.showTimer = null;
+      if (!el.isConnected) return;
+      const rects = Array.from(el.getClientRects());
+      this.show(view, link, (_a2 = rects.find((r) => y >= r.top - 2 && y <= r.bottom + 2 && x >= r.left - 2 && x <= r.right + 2)) != null ? _a2 : el.getBoundingClientRect());
+    }, this.getSettings().linkEditHoverDelay);
+  }
+  onLeave() {
+    var _a;
+    this.cancelShow();
+    (_a = this.popup) == null ? void 0 : _a.closeLater();
+  }
+  cancelShow() {
+    if (this.showTimer !== null) window.clearTimeout(this.showTimer);
+    this.showTimer = null;
+  }
+  editAtCursor(view, link) {
+    const { head } = view.state.selection.main;
+    const open = () => {
+      var _a, _b, _c;
+      const rect2 = (_c = view.coordsAtPos(head)) != null ? _c : view.coordsAtPos((_b = (_a = link.text) == null ? void 0 : _a.from) != null ? _b : link.dest.from);
+      if (rect2) this.show(view, link, rect2).edit();
+    };
+    const scroller = view.scrollDOM.getBoundingClientRect();
+    const rect = view.coordsAtPos(head);
+    if (rect && rect.top >= scroller.top && rect.bottom <= scroller.bottom) return open();
+    view.dispatch({ effects: import_view3.EditorView.scrollIntoView(head, { y: "center" }) });
+    view.dom.ownerDocument.defaultView.setTimeout(open, 50);
+  }
+  show(view, link, rect) {
+    this.close();
+    return this.popup = new LinkPopup(view, link, rect, {
+      open: (l, evt) => this.open(view, l, evt),
+      close: () => this.close()
+    });
+  }
+  close() {
+    this.cancelShow();
+    const popup = this.popup;
+    this.popup = null;
+    popup == null ? void 0 : popup.destroy();
+  }
+  open(view, link, evt) {
+    var _a, _b, _c;
+    if (UNSAFE_URL.test(link.target)) {
+      new import_obsidian6.Notice(t().linkEditUnsafe);
+      return;
+    }
+    this.onOpen(view, link.from);
+    this.close();
+    if (link.url) {
+      window.open(link.target, "_blank");
+      return;
+    }
+    let target = link.target;
+    if (!link.wiki) {
+      try {
+        target = decodeURIComponent(target);
+      } catch (e) {
+      }
+    }
+    const source = (_c = (_b = (_a = view.state.field(import_obsidian6.editorInfoField, false)) == null ? void 0 : _a.file) == null ? void 0 : _b.path) != null ? _c : "";
+    void this.app.workspace.openLinkText(target, source, import_obsidian6.Keymap.isModEvent(evt));
+  }
+};
+var LinkPopup = class {
+  constructor(view, link, anchor, actions) {
+    this.view = view;
+    this.link = link;
+    this.anchor = anchor;
+    this.actions = actions;
+    this.editing = false;
+    this.timer = null;
+    this.doc = view.dom.ownerDocument;
+    this.el = this.doc.body.createDiv({ cls: "clickedit-link-popup" });
+    this.el.addEventListener("mouseenter", () => this.keep());
+    this.el.addEventListener("mouseleave", () => this.closeLater());
+    this.renderActions();
+  }
+  keep() {
+    if (this.timer !== null) window.clearTimeout(this.timer);
+    this.timer = null;
+  }
+  closeLater() {
+    if (this.editing || this.timer !== null) return;
+    this.timer = window.setTimeout(() => this.actions.close(), HIDE_DELAY);
+  }
+  destroy() {
+    this.keep();
+    this.editing = false;
+    this.el.remove();
+  }
+  /** 編集中にほかの変更（同期など）があった場合は、リンクの位置を追う */
+  update(u) {
+    if (!u.docChanged) return;
+    if (!this.editing) {
+      window.setTimeout(() => !this.editing && this.actions.close(), 0);
+      return;
+    }
+    const map = (s) => ({ from: u.changes.mapPos(s.from, 1), to: u.changes.mapPos(s.to, -1) });
+    this.link = { ...this.link, ...map(this.link), dest: map(this.link.dest), text: this.link.text && map(this.link.text) };
+  }
+  button(icon, label, onClick) {
+    const btn = this.el.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label, type: "button" } });
+    (0, import_obsidian6.setIcon)(btn, icon);
+    btn.addEventListener("mousedown", (evt) => evt.preventDefault());
+    btn.addEventListener("click", onClick);
+  }
+  renderActions() {
+    const s = t();
+    const { target } = this.link;
+    this.el.empty();
+    this.el.createSpan({ cls: "clickedit-link-popup-url", text: target, attr: { title: target } });
+    this.button("copy", s.linkEditCopy, () => void this.copy());
+    this.button("external-link", s.linkEditOpen, (evt) => this.actions.open(this.link, evt));
+    this.button("pencil", s.linkEditEdit, () => this.edit());
+    this.place();
+  }
+  async copy() {
+    var _a;
+    try {
+      await ((_a = this.doc.defaultView) != null ? _a : window).navigator.clipboard.writeText(this.link.target);
+      new import_obsidian6.Notice(t().linkEditCopied);
+    } catch (e) {
+      console.error("ClickEdit: failed to copy the link", e);
+      new import_obsidian6.Notice(t().linkEditCopyFailed);
+    }
+  }
+  edit() {
+    const s = t();
+    this.keep();
+    this.editing = true;
+    this.el.empty();
+    const input = this.el.createEl("input", {
+      type: "text",
+      cls: "clickedit-link-popup-input",
+      attr: { "aria-label": s.linkEditInput, spellcheck: "false" }
+    });
+    input.value = this.link.target;
+    input.addEventListener("keydown", (evt) => {
+      if (evt.isComposing || evt.keyCode === 229) return;
+      if (evt.key !== "Enter" && evt.key !== "Escape") return;
+      evt.preventDefault();
+      evt.stopPropagation();
+      if (evt.key === "Enter") this.save(input.value);
+      else this.finish();
+    });
+    input.addEventListener("blur", () => {
+      if (this.editing && this.doc.hasFocus()) this.actions.close();
+    });
+    this.button("check", s.linkEditSave, () => this.save(input.value));
+    this.button("x", s.cancel, () => this.finish());
+    this.place();
+    input.focus();
+    input.select();
+  }
+  save(value) {
+    const { state } = this.view;
+    const { link } = this;
+    if (value.trim() === link.target) return this.finish();
+    const current = link.from <= state.doc.length ? linkAt(state, link.from, true) : null;
+    if (!current || current.from !== link.from || current.target !== link.target) {
+      new import_obsidian6.Notice(t().linkEditChanged);
+      return this.finish();
+    }
+    const line = state.doc.lineAt(current.from);
+    const insert = formatDestination(value, current);
+    const local = { from: current.from - line.from, dest: { from: current.dest.from - line.from, to: current.dest.to - line.from } };
+    if (!insert || !isValidReplacement(line.text, local, insert)) {
+      new import_obsidian6.Notice(t().linkEditInvalid);
+      return;
+    }
+    this.editing = false;
+    this.view.dispatch({ changes: { ...current.dest, insert }, userEvent: "clickedit.link" });
+    this.finish();
+  }
+  finish() {
+    this.actions.close();
+    this.view.focus();
+  }
+  /** リンクの上に表示する。上に収まらない場合は下に表示する */
+  place() {
+    var _a;
+    const win = (_a = this.doc.defaultView) != null ? _a : window;
+    const { width: width2, height } = this.el.getBoundingClientRect();
+    const gap = 4;
+    const top = this.anchor.top - height - gap;
+    const left = Math.max(gap, Math.min(this.anchor.left, win.innerWidth - width2 - gap));
+    this.el.style.left = `${left}px`;
+    this.el.style.top = `${top >= gap ? top : this.anchor.bottom + gap}px`;
+  }
+};
+
+// src/recent-tab.ts
+var import_obsidian7 = require("obsidian");
 var TAB_HISTORY_MIN = 1;
 var TAB_HISTORY_MAX = 100;
 var TAB_HISTORY_DEFAULT = 30;
@@ -1974,7 +2731,7 @@ var RecentTabSwitcher = class {
     });
   }
   watchDetach(plugin) {
-    const proto = import_obsidian5.WorkspaceLeaf.prototype;
+    const proto = import_obsidian7.WorkspaceLeaf.prototype;
     const original = proto.detach;
     let enabled = true;
     const switcher = this;
@@ -2033,7 +2790,7 @@ var RecentTabSwitcher = class {
     return leaf && this.isInSidebar(leaf) ? workspace.getMostRecentLeaf(workspace.rootSplit) : leaf;
   }
   closeAndReturn(leaf) {
-    if (!import_obsidian5.Platform.isPhone && leaf.getViewState().pinned) {
+    if (!import_obsidian7.Platform.isPhone && leaf.getViewState().pinned) {
       leaf.setPinned(false);
       return;
     }
@@ -2065,9 +2822,10 @@ var DEFAULT_SETTINGS = {
   returnToRecentTab: true,
   tabHistoryLimit: TAB_HISTORY_DEFAULT,
   ...DEFAULT_FOLD_SETTINGS,
-  ...DEFAULT_LAST_LINK_SETTINGS
+  ...DEFAULT_LAST_LINK_SETTINGS,
+  ...DEFAULT_LINK_EDIT_SETTINGS
 };
-var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
+var ClickEditSettingTab = class extends import_obsidian8.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -2077,7 +2835,7 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
     const s = t();
     const settings = this.plugin.settings;
     containerEl.empty();
-    const toggle = (name, desc, key) => new import_obsidian6.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian8.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await this.plugin.saveSettings();
@@ -2086,13 +2844,13 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
     toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
     toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
     toggle(s.escapeName, s.escapeDesc, "escapeToReading");
-    new import_obsidian6.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+    new import_obsidian8.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
       (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
         settings.editMode = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+    new import_obsidian8.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
       (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
         settings.cursorPosition = v;
         await this.plugin.saveSettings();
@@ -2103,7 +2861,7 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
-    new import_obsidian6.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+    new import_obsidian8.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
       ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
         settings.pinnedMenuItems = v;
         await this.plugin.saveSettings();
@@ -2111,15 +2869,16 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       ta.inputEl.rows = 3;
     });
     this.displayLinkSection(containerEl);
-    new import_obsidian6.Setting(containerEl).setName(s.tabSection).setHeading();
+    this.displayLinkEditSection(containerEl);
+    new import_obsidian8.Setting(containerEl).setName(s.tabSection).setHeading();
     toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
-    new import_obsidian6.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
+    new import_obsidian8.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
       (sl) => sl.setLimits(TAB_HISTORY_MIN, TAB_HISTORY_MAX, 1).setValue(settings.tabHistoryLimit).setDynamicTooltip().onChange(async (v) => {
         settings.tabHistoryLimit = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.foldSectionName).setHeading();
+    new import_obsidian8.Setting(containerEl).setName(s.foldSectionName).setHeading();
     toggle(s.foldEnabledName, s.foldEnabledDesc, "foldEnabled");
     toggle(s.foldFilesName, s.foldFilesDesc, "foldFileExplorer");
     toggle(s.foldTagsName, s.foldTagsDesc, "foldTags");
@@ -2129,13 +2888,13 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
     toggle(s.foldListsName, s.foldListsDesc, "foldLists");
     toggle(s.foldMenuName, s.foldMenuDesc, "foldMenu");
     toggle(s.foldStartupName, s.foldStartupDesc, "foldOnStartup");
-    new import_obsidian6.Setting(containerEl).setName(s.foldStartupLevelName).setDesc(s.foldStartupLevelDesc).addSlider(
+    new import_obsidian8.Setting(containerEl).setName(s.foldStartupLevelName).setDesc(s.foldStartupLevelDesc).addSlider(
       (sl) => sl.setLimits(0, FOLD_LEVEL_MAX, 1).setValue(settings.foldStartupLevel).setDynamicTooltip().onChange(async (v) => {
         settings.foldStartupLevel = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.foldExcludedName).setDesc(s.foldExcludedDesc).addTextArea((ta) => {
+    new import_obsidian8.Setting(containerEl).setName(s.foldExcludedName).setDesc(s.foldExcludedDesc).addTextArea((ta) => {
       ta.setPlaceholder("attachments").setValue(settings.foldExcludedFolders).onChange(async (v) => {
         settings.foldExcludedFolders = v;
         await this.plugin.saveSettings();
@@ -2143,6 +2902,33 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       ta.inputEl.rows = 3;
     });
     this.displayFileSection(containerEl);
+  }
+  /** 「リンク編集の拡張」セクション */
+  displayLinkEditSection(containerEl) {
+    const s = t();
+    const { settings, linkEdit } = this.plugin;
+    const apply = async () => {
+      linkEdit.refresh();
+      await this.plugin.saveSettings();
+    };
+    const toggle = (name, desc, key) => new import_obsidian8.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+      (tg) => tg.setValue(settings[key]).onChange(async (v) => {
+        settings[key] = v;
+        await apply();
+      })
+    );
+    const heading = new import_obsidian8.Setting(containerEl).setName(s.linkEditSection).setHeading();
+    if (settings.linkEditEnabled && linkEdit.hasConflict()) heading.setDesc(s.linkEditConflict);
+    toggle(s.linkEditEnabledName, s.linkEditEnabledDesc, "linkEditEnabled");
+    toggle(s.linkEditConcealName, s.linkEditConcealDesc, "linkEditConceal");
+    toggle(s.linkEditHoverName, s.linkEditHoverDesc, "linkEditHover");
+    toggle(s.linkEditWikiName, s.linkEditWikiDesc, "linkEditWiki");
+    new import_obsidian8.Setting(containerEl).setName(s.linkEditDelayName).setDesc(s.linkEditDelayDesc).addSlider(
+      (sl) => sl.setLimits(0, HOVER_DELAY_MAX, 100).setValue(settings.linkEditHoverDelay).setDynamicTooltip().onChange(async (v) => {
+        settings.linkEditHoverDelay = v;
+        await this.plugin.saveSettings();
+      })
+    );
   }
   /** 「リンク操作」セクション */
   displayLinkSection(containerEl) {
@@ -2152,20 +2938,20 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       lastLink.refresh();
       await this.plugin.saveSettings();
     };
-    const toggle = (name, desc, key) => new import_obsidian6.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian8.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await apply();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.linkSection).setHeading();
+    new import_obsidian8.Setting(containerEl).setName(s.linkSection).setHeading();
     toggle(s.lastLinkName, s.lastLinkDesc, "highlightLastLink");
     toggle(s.lastLinkInternalName, s.lastLinkInternalDesc, "lastLinkInternal");
     toggle(s.lastLinkExternalName, s.lastLinkExternalDesc, "lastLinkExternal");
     toggle(s.lastLinkAttachmentName, s.lastLinkAttachmentDesc, "lastLinkAttachment");
     toggle(s.lastLinkPersistName, s.lastLinkPersistDesc, "lastLinkPersist");
     let picker;
-    new import_obsidian6.Setting(containerEl).setName(s.lastLinkColorName).setDesc(s.lastLinkColorDesc).addColorPicker((cp) => {
+    new import_obsidian8.Setting(containerEl).setName(s.lastLinkColorName).setDesc(s.lastLinkColorDesc).addColorPicker((cp) => {
       picker = cp.setValue(settings.lastLinkColor).onChange(async (v) => {
         settings.lastLinkColor = v;
         await apply();
@@ -2177,27 +2963,27 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
         await apply();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.lastLinkStyleName).setDesc(s.lastLinkStyleDesc).addDropdown(
+    new import_obsidian8.Setting(containerEl).setName(s.lastLinkStyleName).setDesc(s.lastLinkStyleDesc).addDropdown(
       (dd) => dd.addOption("background", s.lastLinkStyleBackground).addOption("underline", s.lastLinkStyleUnderline).addOption("outline", s.lastLinkStyleOutline).addOption("background-underline", s.lastLinkStyleBoth).setValue(settings.lastLinkStyle).onChange(async (v) => {
         settings.lastLinkStyle = v;
         await apply();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.lastLinkClearName).setDesc(s.lastLinkClearDesc).addButton(
+    new import_obsidian8.Setting(containerEl).setName(s.lastLinkClearName).setDesc(s.lastLinkClearDesc).addButton(
       (btn) => btn.setButtonText(s.lastLinkClearButton).onClick(async () => {
         const file = this.app.workspace.getActiveFile();
         if (!file || !lastLink.hasRecord(file.path)) {
-          new import_obsidian6.Notice(s.lastLinkClearNone);
+          new import_obsidian8.Notice(s.lastLinkClearNone);
           return;
         }
         await lastLink.clear(file.path);
-        new import_obsidian6.Notice(s.lastLinkCleared.replace("{file}", () => file.basename));
+        new import_obsidian8.Notice(s.lastLinkCleared.replace("{file}", () => file.basename));
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.lastLinkClearAllName).setDesc(s.lastLinkClearAllDesc).addButton(
+    new import_obsidian8.Setting(containerEl).setName(s.lastLinkClearAllName).setDesc(s.lastLinkClearAllDesc).addButton(
       (btn) => btn.setButtonText(s.lastLinkClearAllButton).setWarning().onClick(() => {
         if (!lastLink.recordCount) {
-          new import_obsidian6.Notice(s.lastLinkClearAllNone);
+          new import_obsidian8.Notice(s.lastLinkClearAllNone);
           return;
         }
         new ConfirmModal(
@@ -2207,7 +2993,7 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
           s.lastLinkClearAllButton,
           async () => {
             await lastLink.clear();
-            new import_obsidian6.Notice(s.lastLinkClearedAll);
+            new import_obsidian8.Notice(s.lastLinkClearedAll);
           }
         ).open();
       })
@@ -2217,18 +3003,18 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
   displayFileSection(containerEl) {
     const s = t();
     const settings = this.plugin.settings;
-    const heading = new import_obsidian6.Setting(containerEl).setName(s.fileSection).setHeading();
-    if (!import_obsidian6.Platform.isDesktopApp) {
+    const heading = new import_obsidian8.Setting(containerEl).setName(s.fileSection).setHeading();
+    if (!import_obsidian8.Platform.isDesktopApp) {
       heading.setDesc(s.fileSectionMobile);
       return;
     }
-    new import_obsidian6.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
+    new import_obsidian8.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
       (tg) => tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
         settings.openFileOnDoubleClick = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian6.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
+    new import_obsidian8.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
       (tg) => tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
         settings.openAllNonMarkdown = v;
         renderList();
@@ -2240,8 +3026,8 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       const { valid, invalid } = parseExtensions(input);
       const map = settings.openFileExtensions;
       const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
-      if (invalid.length) new import_obsidian6.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
-      else if (valid.length && !added.length) new import_obsidian6.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+      if (invalid.length) new import_obsidian8.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+      else if (valid.length && !added.length) new import_obsidian8.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
       if (!added.length) return;
       for (const ext of added) map[ext] = true;
       input = "";
@@ -2249,9 +3035,9 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       details.open = true;
       renderList();
       await this.plugin.saveSettings();
-      new import_obsidian6.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+      new import_obsidian8.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
     };
-    const addSetting = new import_obsidian6.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
+    const addSetting = new import_obsidian8.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
       text.setPlaceholder("dwg, txt").onChange((v) => input = v);
       text.inputEl.addEventListener("keydown", (evt) => {
         if (evt.key === "Enter" && !evt.isComposing) void add();
@@ -2267,7 +3053,7 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
       list.empty();
       for (const ext of exts) {
         const covered = settings.openAllNonMarkdown && ext !== "md";
-        const row = new import_obsidian6.Setting(list).setName(`.${ext}`);
+        const row = new import_obsidian8.Setting(list).setName(`.${ext}`);
         if (covered) row.setDesc(s.extCovered);
         row.addToggle(
           (tg) => tg.setValue(covered || map[ext]).setDisabled(covered).onChange(async (v) => {
@@ -2286,7 +3072,7 @@ var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
     renderList();
   }
 };
-var ConfirmModal = class extends import_obsidian6.Modal {
+var ConfirmModal = class extends import_obsidian8.Modal {
   constructor(app, heading, message, action, onConfirm) {
     super(app);
     this.heading = heading;
@@ -2297,7 +3083,7 @@ var ConfirmModal = class extends import_obsidian6.Modal {
   onOpen() {
     this.titleEl.setText(this.heading);
     this.contentEl.createEl("p", { text: this.message });
-    new import_obsidian6.Setting(this.contentEl).addButton((btn) => btn.setButtonText(t().cancel).onClick(() => this.close())).addButton(
+    new import_obsidian8.Setting(this.contentEl).addButton((btn) => btn.setButtonText(t().cancel).onClick(() => this.close())).addButton(
       (btn) => btn.setButtonText(this.action).setWarning().onClick(async () => {
         this.close();
         await this.onConfirm();
@@ -2561,7 +3347,7 @@ function renderedText(root, node, offset) {
 }
 
 // src/adaptive-menu.ts
-var import_obsidian7 = require("obsidian");
+var import_obsidian9 = require("obsidian");
 
 // src/menu-order.ts
 function decideDirection(clickY, rect, tolerance = 4) {
@@ -2788,7 +3574,7 @@ var AdaptiveMenuOrder = class {
   onMouseDown(evt) {
     var _a;
     const target = asElement(evt.target);
-    if (!isRightClickPress(evt, import_obsidian7.Platform.isMacOS)) {
+    if (!isRightClickPress(evt, import_obsidian9.Platform.isMacOS)) {
       this.rightClick = null;
       return;
     }
@@ -2816,7 +3602,7 @@ var AdaptiveMenuOrder = class {
   }
   /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
   patch(name, after) {
-    const proto = import_obsidian7.Menu.prototype;
+    const proto = import_obsidian9.Menu.prototype;
     const original = proto[name];
     if (typeof original !== "function") return;
     const self = this;
@@ -2943,12 +3729,12 @@ function asElement(target) {
 }
 
 // src/escape.ts
-var import_state2 = require("@codemirror/state");
-var import_view2 = require("@codemirror/view");
+var import_state3 = require("@codemirror/state");
+var import_view4 = require("@codemirror/view");
 var POPUP_SELECTOR = ".suggestion-container, .modal-container, .menu";
 var CLOSABLE_SELECTOR = `${POPUP_SELECTOR}, .document-search-container`;
 function escapeExtension(onEscape) {
-  return import_state2.Prec.lowest(import_view2.keymap.of([{ key: "Escape", run: onEscape }]));
+  return import_state3.Prec.lowest(import_view4.keymap.of([{ key: "Escape", run: onEscape }]));
 }
 var EscapeGuard = class {
   constructor(doc) {
@@ -3018,7 +3804,7 @@ var INTERACTIVE_SELECTOR = [
 ].join(",");
 var LINK_SELECTOR = "a.internal-link, a.external-link";
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian8.Plugin {
+var ClickEditPlugin = class extends import_obsidian10.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -3035,6 +3821,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   }
   async onload() {
     this.lastLink = new LastLinkHighlighter(this.app, () => this.settings, () => this.saveSettings());
+    this.linkEdit = new LinkEditor(this.app, () => this.settings, (view, pos) => this.lastLink.rememberAt(view, pos));
     await this.loadSettings();
     this.addSettingTab(new ClickEditSettingTab(this.app, this));
     this.registerMarkdownPostProcessor((el, ctx) => {
@@ -3044,7 +3831,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian8.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian10.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
@@ -3061,6 +3848,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
     new FileOpener(this.app, () => this.settings).attach(this);
     new RecentTabSwitcher(this.app, () => this.settings).attach(this);
     this.lastLink.attach(this);
+    this.linkEdit.attach(this);
     new FoldController(this.app, () => this.settings).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
@@ -3068,7 +3856,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian8.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian10.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -3079,6 +3867,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   /** 同期などで data.json が外部から変更されたときに、Obsidian が呼び出す */
   async onExternalSettingsChange() {
     await this.loadSettings(true);
+    this.linkEdit.refresh();
   }
   /** @param merge リンクの記録を、読み込み済みのものと統合する */
   async loadSettings(merge = false) {
@@ -3089,6 +3878,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
     this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
     this.settings.lastLinkColor = normalizeColor(this.settings.lastLinkColor);
     this.settings.lastLinkStyle = normalizeStyle(this.settings.lastLinkStyle);
+    this.settings.linkEditHoverDelay = normalizeHoverDelay(this.settings.linkEditHoverDelay);
     this.lastLink.load(lastClickedLinks, merge);
   }
   saveSettings() {
@@ -3099,7 +3889,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   }
   registerDocument(doc) {
     this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
-    this.registerDomEvent(doc, "mousedown", (evt) => this.lastLink.handleMouseDown(evt), { capture: true });
+    this.registerDomEvent(doc, "mousedown", (evt) => this.onMouseDown(evt), { capture: true });
     this.registerDomEvent(doc, "click", (evt) => this.onLinkClick(evt), { capture: true });
     this.registerDomEvent(doc, "auxclick", (evt) => this.lastLink.handleClick(evt), { capture: true });
     const guard = new EscapeGuard(doc);
@@ -3111,7 +3901,16 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   // ------------------------------------------------------------------
   // 閲覧モード → 編集モード
   // ------------------------------------------------------------------
+  onMouseDown(evt) {
+    this.lastLink.handleMouseDown(evt);
+    this.linkEdit.handleMouseDown(evt);
+  }
   onLinkClick(evt) {
+    if (this.linkEdit.isCaretClick(evt)) {
+      this.startedOnLink = false;
+      evt.stopPropagation();
+      return;
+    }
     if (evt.detail < 2) {
       const target = evt.target;
       this.startedOnLink = typeof (target == null ? void 0 : target.closest) === "function" && !!target.closest(LINK_SELECTOR);
@@ -3163,7 +3962,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian8.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian10.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -3366,7 +4165,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
         const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
         cm.dispatch({
           selection: { anchor: head },
-          effects: scroll ? import_view3.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
+          effects: scroll ? import_view5.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
         if (!cm.hasFocus) cm.focus();
         return;
@@ -3440,7 +4239,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
           if (h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
             const { head } = positions(v);
             win.requestAnimationFrame(
-              () => v.dispatch({ effects: import_view3.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
+              () => v.dispatch({ effects: import_view5.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
             );
             stop();
           }
@@ -3472,7 +4271,7 @@ var ClickEditPlugin = class extends import_obsidian8.Plugin {
   escapeToReading(target) {
     var _a, _b;
     if (!this.settings.escapeToReading) return false;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian8.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian10.MarkdownView);
     if (!view || view.getMode() !== "source") return false;
     if (!target || !view.contentEl.contains(target)) return false;
     if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return false;
