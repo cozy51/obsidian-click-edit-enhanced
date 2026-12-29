@@ -1,7 +1,8 @@
+import { JSDOM } from "jsdom";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { StreamLanguage, StringStream } from "@codemirror/language";
 import { clipboardText, concealedLinks, concealExtension, linkAt } from "../src/link-edit-state";
-import { formatDestination, isValidReplacement, normalizeHoverDelay, DEFAULT_LINK_EDIT_SETTINGS } from "../src/link-edit";
+import { formatDestination, isValidReplacement, LinkEditor, normalizeHoverDelay, DEFAULT_LINK_EDIT_SETTINGS } from "../src/link-edit";
 import { parseLinks } from "../src/last-link-parse";
 import { editorLivePreviewField } from "./obsidian-stub";
 
@@ -166,6 +167,24 @@ eq("表示名だけの選択は文字としてコピー", copy(`[«リンク»${
 eq("リンクを含む文章は Markdown のままコピー", copy(`«a [リンク${URL1} b»`), `a [リンク${URL1} b`);
 eq("表示名の末尾までの選択でも、リンク全体をコピー", copy(`«a [リンク»${URL1} b`), `a [リンク${URL1}`);
 eq("途中までの選択では、記号の切れ端をコピーしない", [copy(`«a [リン»ク${URL1}`), copy(`[リ«ンク${URL1} b»`)], ["a リン", "ンク b"]);
+
+// ---- クリック ----
+{
+	// Obsidian 1.12.7 のライブプレビューの DOM
+	const { document } = new JSDOM(
+		`<span class="cm-link"><span class="cm-underline" draggable="true"><span class="clickedit-link-text">リンク</span></span></span><span class="cm-formatting cm-string cm-url external-link"></span>`
+	).window;
+	const state = make(`[リンク${URL1}`);
+	const settings = { ...DEFAULT_LINK_EDIT_SETTINGS, linkEditEnabled: true };
+	const editor = new LinkEditor({} as never, () => settings, () => undefined);
+	Object.assign(editor, { linkFrom: (el: HTMLElement) => ({ view: { state }, link: linkAt(state, 0, false), el }) });
+	const caret = (selector: string) => {
+		const evt = { target: document.querySelector(selector), button: 0 } as unknown as MouseEvent;
+		editor.handleMouseDown(evt);
+		return editor.isCaretClick(evt);
+	};
+	eq("文字のクリックは編集、アイコンのクリックはリンクを開く操作", [caret(".clickedit-link-text"), caret(".external-link")], [true, false]);
+}
 
 // ---- リンク先の編集 ----
 const md = { wiki: false };

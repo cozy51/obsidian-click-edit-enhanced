@@ -7,6 +7,7 @@
 import { App, Editor, editorInfoField, Keymap, Notice, Plugin, setIcon } from "obsidian";
 import { Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { LINK_ICON } from "./dom";
 import { t } from "./i18n";
 import { concealedLinks, concealExtension, EditorLink, isLivePreview, linkAt } from "./link-edit-state";
 import { parseLinks } from "./last-link-parse";
@@ -146,6 +147,8 @@ export class LinkEditor {
 		const target = evt.target as HTMLElement | null;
 		if (!target || typeof target.closest !== "function") return;
 		if (this.popup && !this.popup.el.contains(target)) this.close();
+		// アイコンには編集する文字がないため、Obsidian の処理に任せてリンクを開く
+		if (target.closest(LINK_ICON)) return;
 		if (!this.getSettings().linkEditConceal || evt.button !== 0 || evt.ctrlKey || evt.metaKey) return;
 		const hit = this.linkFrom(target);
 		if (!hit || !concealedLinks(hit.view.state, hit.view.state.doc.lineAt(hit.link.from)).some((l) => l.from === hit.link.from)) return;

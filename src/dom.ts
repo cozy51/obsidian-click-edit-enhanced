@@ -3,6 +3,9 @@
  * Obsidian API には依存しないため、jsdom でテストできる。
  */
 
+/** ライブプレビューで、外部リンクの右に表示されるアイコン（文字を含まない要素） */
+export const LINK_ICON = ".cm-url.external-link";
+
 /**
  * クリックしたリスト項目の行範囲を求める。
  *

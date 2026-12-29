@@ -1170,6 +1170,59 @@ var import_obsidian4 = require("obsidian");
 var import_state = require("@codemirror/state");
 var import_view = require("@codemirror/view");
 
+// src/dom.ts
+var LINK_ICON = ".cm-url.external-link";
+function itemRange(sectionEl, target, sectionStart, sectionEnd) {
+  const itemEl = target.closest("[data-line]");
+  if (!itemEl || itemEl === sectionEl || !sectionEl.contains(itemEl)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const quote = itemEl.closest(".callout, blockquote");
+  if (quote && sectionEl.contains(quote)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const offset = Number(itemEl.getAttribute("data-line"));
+  if (!Number.isFinite(offset)) {
+    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
+  }
+  const rangeStart = Math.min(sectionStart + offset, sectionEnd);
+  let next = Infinity;
+  sectionEl.querySelectorAll("[data-line]").forEach((el) => {
+    const v = Number(el.getAttribute("data-line"));
+    if (Number.isFinite(v) && v > offset && v < next) next = v;
+  });
+  let rangeEnd = Number.isFinite(next) ? sectionStart + next - 1 : sectionEnd;
+  rangeEnd = Math.max(rangeStart, Math.min(rangeEnd, sectionEnd));
+  return { rangeStart, rangeEnd, textRoot: itemEl };
+}
+function renderedText(root, node, offset) {
+  var _a;
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(
+    root,
+    4
+    /* NodeFilter.SHOW_TEXT */
+  );
+  let before = "";
+  let all = "";
+  let reached = false;
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const parent = n.parentElement;
+    if (parent && parent !== root && root.tagName === "LI") {
+      const nested = parent.closest("ul, ol");
+      if (nested && nested !== root && root.contains(nested)) continue;
+    }
+    const text = (_a = n.nodeValue) != null ? _a : "";
+    if (n === node) {
+      before = all + text.slice(0, offset);
+      reached = true;
+    }
+    all += text;
+  }
+  if (!reached) before = all;
+  return { before, all };
+}
+
 // src/last-link-parse.ts
 var CONTEXT = 32;
 var STRONG_MATCH = 12;
@@ -1941,8 +1994,9 @@ var LiveEditor = class {
       link = this.widgetPairs(widget, links).get(el);
     } else {
       const pos = this.view.posAtDOM(el);
-      link = links.find((l) => l.from <= pos && pos < l.to);
-      const opens = evt.type === "auxclick" || evt.ctrlKey || evt.metaKey;
+      const icon = el.matches(LINK_ICON);
+      link = links.find((l) => icon ? l.from < pos && pos <= l.to : l.from <= pos && pos < l.to);
+      const opens = icon || evt.type === "auxclick" || evt.ctrlKey || evt.metaKey;
       if (link && !opens) {
         const { from, to } = link;
         if (!this.view.state.field(import_obsidian4.editorLivePreviewField, false)) return null;
@@ -2397,6 +2451,7 @@ var LinkEditor = class {
     const target = evt.target;
     if (!target || typeof target.closest !== "function") return;
     if (this.popup && !this.popup.el.contains(target)) this.close();
+    if (target.closest(LINK_ICON)) return;
     if (!this.getSettings().linkEditConceal || evt.button !== 0 || evt.ctrlKey || evt.metaKey) return;
     const hit = this.linkFrom(target);
     if (!hit || !concealedLinks(hit.view.state, hit.view.state.doc.lineAt(hit.link.from)).some((l) => l.from === hit.link.from)) return;
@@ -3292,58 +3347,6 @@ function locateNear(allLines, lineStart, lineEnd, renderedBefore, renderedAll, a
   }
   const hit = chars[idx];
   return { line: hit.line, ch: hit.ch + (afterChar ? 1 : 0) };
-}
-
-// src/dom.ts
-function itemRange(sectionEl, target, sectionStart, sectionEnd) {
-  const itemEl = target.closest("[data-line]");
-  if (!itemEl || itemEl === sectionEl || !sectionEl.contains(itemEl)) {
-    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
-  }
-  const quote = itemEl.closest(".callout, blockquote");
-  if (quote && sectionEl.contains(quote)) {
-    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
-  }
-  const offset = Number(itemEl.getAttribute("data-line"));
-  if (!Number.isFinite(offset)) {
-    return { rangeStart: sectionStart, rangeEnd: sectionEnd, textRoot: sectionEl };
-  }
-  const rangeStart = Math.min(sectionStart + offset, sectionEnd);
-  let next = Infinity;
-  sectionEl.querySelectorAll("[data-line]").forEach((el) => {
-    const v = Number(el.getAttribute("data-line"));
-    if (Number.isFinite(v) && v > offset && v < next) next = v;
-  });
-  let rangeEnd = Number.isFinite(next) ? sectionStart + next - 1 : sectionEnd;
-  rangeEnd = Math.max(rangeStart, Math.min(rangeEnd, sectionEnd));
-  return { rangeStart, rangeEnd, textRoot: itemEl };
-}
-function renderedText(root, node, offset) {
-  var _a;
-  const doc = root.ownerDocument;
-  const walker = doc.createTreeWalker(
-    root,
-    4
-    /* NodeFilter.SHOW_TEXT */
-  );
-  let before = "";
-  let all = "";
-  let reached = false;
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    const parent = n.parentElement;
-    if (parent && parent !== root && root.tagName === "LI") {
-      const nested = parent.closest("ul, ol");
-      if (nested && nested !== root && root.contains(nested)) continue;
-    }
-    const text = (_a = n.nodeValue) != null ? _a : "";
-    if (n === node) {
-      before = all + text.slice(0, offset);
-      reached = true;
-    }
-    all += text;
-  }
-  if (!reached) before = all;
-  return { before, all };
 }
 
 // src/adaptive-menu.ts
