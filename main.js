@@ -32,11 +32,11 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian5 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 var import_view2 = require("@codemirror/view");
 
 // src/settings.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 
 // src/i18n.ts
 var obsidian = __toESM(require("obsidian"));
@@ -76,6 +76,62 @@ var en = {
   tabHistoryName: "Tab history size",
   tabHistoryDesc: "The maximum number of recently used tabs to remember.",
   closeAndReturnCommand: "Close tab and return to the previous tab",
+  foldSectionName: "Collapse and expand",
+  foldEnabledName: "Enable collapse and expand",
+  foldEnabledDesc: "Adds commands to collapse and expand panels, folders, headings, and lists. When off, none of the features below work.",
+  foldFilesName: "File explorer",
+  foldFilesDesc: "Collapse and expand all folders, the selected folder, or down to a chosen level.",
+  foldTagsName: "Tags",
+  foldTagsDesc: "Collapse and expand nested tags in the tags panel.",
+  foldSearchName: "Search results",
+  foldSearchDesc: "Collapse and expand the matches under each file in search results.",
+  foldBookmarksName: "Bookmarks",
+  foldBookmarksDesc: "Collapse and expand bookmark groups.",
+  foldHeadingsName: "Headings in notes",
+  foldHeadingsDesc: "Collapse and expand headings in edit mode and reading mode. The note content is not changed.",
+  foldListsName: "Lists in notes",
+  foldListsDesc: "Collapse and expand nested lists in edit mode and reading mode. The note content is not changed.",
+  foldMenuName: "Add actions to the context menu",
+  foldMenuDesc: 'Add a "Collapse and expand" submenu to the right-click menu of folders in the file explorer.',
+  foldStartupName: "Collapse folders on startup",
+  foldStartupDesc: "Collapse the folders in the file explorer when Obsidian starts.",
+  foldStartupLevelName: "Levels to expand on startup",
+  foldStartupLevelDesc: "How many levels of folders to leave open on startup. 0 collapses everything; 1 opens only the top-level folders.",
+  foldExcludedName: "Folders to exclude from bulk actions",
+  foldExcludedDesc: 'One folder per line. Excluded folders and everything inside them keep their state. A name such as "attachments" matches at any level; an entry containing "/" is a path from the vault root.',
+  foldPanelFiles: "file explorer",
+  foldPanelTags: "tags",
+  foldPanelSearch: "search results",
+  foldPanelBookmarks: "bookmarks",
+  foldPanelAll: "all panels",
+  foldCollapseCommand: "Collapse all: {panel}",
+  foldExpandCommand: "Expand all: {panel}",
+  foldToggleCommand: "Toggle collapse: {panel}",
+  foldCollapseSelected: "Collapse everything in the selected folder",
+  foldExpandSelected: "Expand everything in the selected folder",
+  foldOnlyActive: "Expand only the current note's folder",
+  foldReveal: "Reveal the current note in the file explorer",
+  foldToLevel: "Expand folders to level {level}",
+  foldHeadingsAll: "Fold all headings",
+  unfoldHeadingsAll: "Unfold all headings",
+  foldListsAll: "Fold all lists",
+  unfoldListsAll: "Unfold all lists",
+  foldNoteAll: "Fold all headings and lists",
+  unfoldNoteAll: "Unfold all headings and lists",
+  foldSection: "Fold the current heading and everything below it",
+  unfoldSection: "Unfold the current heading and everything below it",
+  foldToHeading: "Unfold headings to H{level}",
+  foldMenuTitle: "Collapse and expand",
+  foldMenuCollapse: "Collapse everything inside",
+  foldMenuExpand: "Expand everything inside",
+  foldMenuLevel: "Expand to level\u2026",
+  foldMenuOthers: "Collapse other folders",
+  foldLevelPrompt: "How many levels to expand (1 opens only this folder)",
+  foldLevelItem: "{level} level(s)",
+  foldNoSelection: "No folder is selected in the file explorer.",
+  foldNoHeading: "There is no heading at the current position.",
+  foldDisabled: 'Folding is turned off in Obsidian. Turn on "Fold heading" or "Fold indent" in Settings \u2192 Editor.',
+  foldFailed: "Could not collapse or expand. See the developer console for details.",
   fileSection: "File actions",
   fileSectionMobile: "Opening files with the default app is only available on desktop.",
   openFileName: "Double-click to open in default app",
@@ -130,6 +186,62 @@ var ja = {
   tabHistoryName: "\u30BF\u30D6\u306E\u5C65\u6B74\u4FDD\u6301\u6570",
   tabHistoryDesc: "\u6700\u8FD1\u4F7F\u7528\u3057\u305F\u30BF\u30D6\u3092\u8A18\u61B6\u3059\u308B\u6700\u5927\u6570\u3092\u6307\u5B9A\u3057\u307E\u3059\u3002",
   closeAndReturnCommand: "\u30BF\u30D6\u3092\u9589\u3058\u3066\u76F4\u524D\u306E\u30BF\u30D6\u306B\u623B\u308B",
+  foldSectionName: "\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B",
+  foldEnabledName: "\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u6A5F\u80FD\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldEnabledDesc: "\u30D1\u30CD\u30EB\u30FB\u30D5\u30A9\u30EB\u30C0\u30FB\u898B\u51FA\u3057\u30FB\u7B87\u6761\u66F8\u304D\u3092\u6298\u308A\u305F\u305F\u3080\u3001\u307E\u305F\u306F\u5C55\u958B\u3059\u308B\u30B3\u30DE\u30F3\u30C9\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002\u30AA\u30D5\u306B\u3059\u308B\u3068\u3001\u4EE5\u4E0B\u306E\u6A5F\u80FD\u306F\u3059\u3079\u3066\u52D5\u4F5C\u3057\u307E\u305B\u3093\u3002",
+  foldFilesName: "\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u306E\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldFilesDesc: "\u5168\u30D5\u30A9\u30EB\u30C0\u3084\u9078\u629E\u3057\u305F\u30D5\u30A9\u30EB\u30C0\u306E\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3001\u6307\u5B9A\u3057\u305F\u968E\u5C64\u307E\u3067\u306E\u5C55\u958B\u306A\u3069\u3092\u884C\u3044\u307E\u3059\u3002",
+  foldTagsName: "\u30BF\u30B0\u306E\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldTagsDesc: "\u30BF\u30B0\u4E00\u89A7\u306E\u968E\u5C64\u3092\u307E\u3068\u3081\u3066\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3057\u307E\u3059\u3002",
+  foldSearchName: "\u691C\u7D22\u7D50\u679C\u306E\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldSearchDesc: "\u691C\u7D22\u7D50\u679C\u306E\u30D5\u30A1\u30A4\u30EB\u3054\u3068\u306E\u4E00\u81F4\u7B87\u6240\u3092\u307E\u3068\u3081\u3066\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3057\u307E\u3059\u3002",
+  foldBookmarksName: "\u30D6\u30C3\u30AF\u30DE\u30FC\u30AF\u306E\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldBookmarksDesc: "\u30D6\u30C3\u30AF\u30DE\u30FC\u30AF\u306E\u30B0\u30EB\u30FC\u30D7\u3092\u307E\u3068\u3081\u3066\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3057\u307E\u3059\u3002",
+  foldHeadingsName: "\u30CE\u30FC\u30C8\u5185\u306E\u898B\u51FA\u3057\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldHeadingsDesc: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3068\u95B2\u89A7\u30E2\u30FC\u30C9\u3067\u3001\u898B\u51FA\u3057\u3092\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3057\u307E\u3059\u3002\u30CE\u30FC\u30C8\u306E\u5185\u5BB9\u306F\u5909\u66F4\u3057\u307E\u305B\u3093\u3002",
+  foldListsName: "\u30CE\u30FC\u30C8\u5185\u306E\u7B87\u6761\u66F8\u304D\u64CD\u4F5C\u3092\u6709\u52B9\u306B\u3059\u308B",
+  foldListsDesc: "\u7DE8\u96C6\u30E2\u30FC\u30C9\u3068\u95B2\u89A7\u30E2\u30FC\u30C9\u3067\u3001\u968E\u5C64\u306E\u3042\u308B\u7B87\u6761\u66F8\u304D\u3092\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3057\u307E\u3059\u3002\u30CE\u30FC\u30C8\u306E\u5185\u5BB9\u306F\u5909\u66F4\u3057\u307E\u305B\u3093\u3002",
+  foldMenuName: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306B\u64CD\u4F5C\u3092\u8FFD\u52A0\u3059\u308B",
+  foldMenuDesc: "\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u306E\u30D5\u30A9\u30EB\u30C0\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u306B\u300C\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u300D\u3092\u8FFD\u52A0\u3057\u307E\u3059\u3002",
+  foldStartupName: "\u8D77\u52D5\u6642\u306B\u30D5\u30A9\u30EB\u30C0\u3092\u6298\u308A\u305F\u305F\u3080",
+  foldStartupDesc: "Obsidian\u306E\u8D77\u52D5\u6642\u306B\u3001\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u306E\u30D5\u30A9\u30EB\u30C0\u3092\u6298\u308A\u305F\u305F\u307F\u307E\u3059\u3002",
+  foldStartupLevelName: "\u8D77\u52D5\u6642\u306E\u5C55\u958B\u968E\u5C64",
+  foldStartupLevelDesc: "\u8D77\u52D5\u6642\u306B\u958B\u3044\u3066\u304A\u304F\u30D5\u30A9\u30EB\u30C0\u306E\u968E\u5C64\u6570\u3067\u3059\u30020\u3067\u306F\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u307F\u30011\u3067\u306F\u6700\u4E0A\u4F4D\u306E\u30D5\u30A9\u30EB\u30C0\u3060\u3051\u3092\u958B\u304D\u307E\u3059\u3002",
+  foldExcludedName: "\u4E00\u62EC\u64CD\u4F5C\u306E\u5BFE\u8C61\u5916\u30D5\u30A9\u30EB\u30C0",
+  foldExcludedDesc: "1\u884C\u306B1\u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u5BFE\u8C61\u5916\u306E\u30D5\u30A9\u30EB\u30C0\u3068\u305D\u306E\u4E2D\u306F\u3001\u73FE\u5728\u306E\u72B6\u614B\u306E\u307E\u307E\u306B\u306A\u308A\u307E\u3059\u3002attachments \u306E\u3088\u3046\u306A\u540D\u524D\u3060\u3051\u306E\u6307\u5B9A\u306F\u3059\u3079\u3066\u306E\u968E\u5C64\u306E\u30D5\u30A9\u30EB\u30C0\u306B\u3001\u300C\u8CC7\u6599/\u753B\u50CF\u300D\u306E\u3088\u3046\u306B / \u3092\u542B\u3080\u6307\u5B9A\u306F\u305D\u306E\u30D1\u30B9\u306E\u30D5\u30A9\u30EB\u30C0\u3060\u3051\u306B\u4E00\u81F4\u3057\u307E\u3059\u3002",
+  foldPanelFiles: "\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC",
+  foldPanelTags: "\u30BF\u30B0",
+  foldPanelSearch: "\u691C\u7D22\u7D50\u679C",
+  foldPanelBookmarks: "\u30D6\u30C3\u30AF\u30DE\u30FC\u30AF",
+  foldPanelAll: "\u3059\u3079\u3066\u306E\u30D1\u30CD\u30EB",
+  foldCollapseCommand: "{panel}\uFF1A\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  foldExpandCommand: "{panel}\uFF1A\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldToggleCommand: "{panel}\uFF1A\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3092\u5207\u308A\u66FF\u3048\u308B",
+  foldCollapseSelected: "\u9078\u629E\u30D5\u30A9\u30EB\u30C0\uFF1A\u914D\u4E0B\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  foldExpandSelected: "\u9078\u629E\u30D5\u30A9\u30EB\u30C0\uFF1A\u914D\u4E0B\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldOnlyActive: "\u73FE\u5728\u306E\u30CE\u30FC\u30C8\u306E\u30D5\u30A9\u30EB\u30C0\u3060\u3051\u3092\u5C55\u958B\u3059\u308B",
+  foldReveal: "\u73FE\u5728\u306E\u30CE\u30FC\u30C8\u306E\u4F4D\u7F6E\u3092\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u306B\u8868\u793A\u3059\u308B",
+  foldToLevel: "\u30D5\u30A9\u30EB\u30C0\u3092\u968E\u5C64{level}\u307E\u3067\u5C55\u958B\u3059\u308B",
+  foldHeadingsAll: "\u898B\u51FA\u3057\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  unfoldHeadingsAll: "\u898B\u51FA\u3057\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldListsAll: "\u7B87\u6761\u66F8\u304D\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  unfoldListsAll: "\u7B87\u6761\u66F8\u304D\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldNoteAll: "\u898B\u51FA\u3057\u3068\u7B87\u6761\u66F8\u304D\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  unfoldNoteAll: "\u898B\u51FA\u3057\u3068\u7B87\u6761\u66F8\u304D\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldSection: "\u73FE\u5728\u306E\u898B\u51FA\u3057\uFF1A\u914D\u4E0B\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  unfoldSection: "\u73FE\u5728\u306E\u898B\u51FA\u3057\uFF1A\u914D\u4E0B\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldToHeading: "\u898B\u51FA\u3057\u3092H{level}\u307E\u3067\u5C55\u958B\u3059\u308B",
+  foldMenuTitle: "\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B",
+  foldMenuCollapse: "\u914D\u4E0B\u3092\u3059\u3079\u3066\u6298\u308A\u305F\u305F\u3080",
+  foldMenuExpand: "\u914D\u4E0B\u3092\u3059\u3079\u3066\u5C55\u958B\u3059\u308B",
+  foldMenuLevel: "\u6307\u5B9A\u968E\u5C64\u307E\u3067\u5C55\u958B\u3059\u308B\u2026",
+  foldMenuOthers: "\u3053\u306E\u30D5\u30A9\u30EB\u30C0\u4EE5\u5916\u3092\u6298\u308A\u305F\u305F\u3080",
+  foldLevelPrompt: "\u5C55\u958B\u3059\u308B\u968E\u5C64\u6570\u3092\u9078\u629E\uFF081\u306F\u3053\u306E\u30D5\u30A9\u30EB\u30C0\u3060\u3051\u3092\u958B\u304F\uFF09",
+  foldLevelItem: "{level}\u968E\u5C64",
+  foldNoSelection: "\u30D5\u30A1\u30A4\u30EB\u30A8\u30AF\u30B9\u30D7\u30ED\u30FC\u30E9\u30FC\u3067\u30D5\u30A9\u30EB\u30C0\u304C\u9078\u629E\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002",
+  foldNoHeading: "\u73FE\u5728\u306E\u4F4D\u7F6E\u306B\u898B\u51FA\u3057\u304C\u3042\u308A\u307E\u305B\u3093\u3002",
+  foldDisabled: "Obsidian\u306E\u6298\u308A\u305F\u305F\u307F\u6A5F\u80FD\u304C\u30AA\u30D5\u306B\u306A\u3063\u3066\u3044\u307E\u3059\u3002\u300C\u8A2D\u5B9A \u2192 \u30A8\u30C7\u30A3\u30BF\u300D\u3067\u898B\u51FA\u3057\u307E\u305F\u306F\u30A4\u30F3\u30C7\u30F3\u30C8\u306E\u6298\u308A\u305F\u305F\u307F\u3092\u30AA\u30F3\u306B\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
+  foldFailed: "\u6298\u308A\u305F\u305F\u307F\u30FB\u5C55\u958B\u3092\u5B9F\u884C\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u8A73\u7D30\u306F\u958B\u767A\u8005\u30B3\u30F3\u30BD\u30FC\u30EB\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002",
   fileSection: "\u30D5\u30A1\u30A4\u30EB\u64CD\u4F5C",
   fileSectionMobile: "\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3067\u30D5\u30A1\u30A4\u30EB\u3092\u958B\u304F\u6A5F\u80FD\u306F\u3001\u30C7\u30B9\u30AF\u30C8\u30C3\u30D7\u7248\u3067\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002",
   openFileName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3092\u958B\u304F",
@@ -313,8 +425,607 @@ async function openWithDefaultApp(app, file) {
   if (error) throw new Error(error);
 }
 
-// src/recent-tab.ts
+// src/fold.ts
+var import_obsidian3 = require("obsidian");
+
+// src/fold-panel.ts
 var import_obsidian2 = require("obsidian");
+var PANEL_TYPES = ["file-explorer", "tag", "search", "bookmarks"];
+function isTreeItem(item) {
+  const i = item;
+  return !!i && typeof i.setCollapsed === "function" && typeof i.collapsed === "boolean" && i.collapsible !== false;
+}
+async function panelViews(app, type) {
+  const views = [];
+  for (const leaf of app.workspace.getLeavesOfType(type)) {
+    if (!await loadLeaf(leaf)) continue;
+    const view = leaf.view;
+    if (type === "file-explorer") buildHiddenTree(app, view);
+    views.push(view);
+  }
+  return views;
+}
+async function loadLeaf(leaf) {
+  if (!leaf.isDeferred) return true;
+  if (typeof leaf.loadIfDeferred !== "function") return false;
+  await leaf.loadIfDeferred();
+  await new Promise((resolve) => window.setTimeout(resolve, 50));
+  return !leaf.isDeferred;
+}
+function buildHiddenTree(app, view) {
+  var _a, _b, _c, _d, _e;
+  const { tree, fileItems } = view;
+  const root = (_b = (_a = tree == null ? void 0 : tree.infinityScroll) == null ? void 0 : _a.rootEl) == null ? void 0 : _b.vChildren;
+  if (!tree || !fileItems || !root || ((_c = root.children) == null ? void 0 : _c.length) || view.ready === false) return;
+  if (typeof root.setChildren !== "function" || typeof view.getSortedFolderItems !== "function") return;
+  for (const item of Object.values(fileItems)) if (item.file instanceof import_obsidian2.TFolder) (_d = item.sort) == null ? void 0 : _d.call(item);
+  root.setChildren(view.getSortedFolderItems(app.vault.getRoot()));
+  (_e = tree.loadFolds) == null ? void 0 : _e.call(tree);
+}
+function excludeMatcher(setting) {
+  const names = /* @__PURE__ */ new Set();
+  const paths = /* @__PURE__ */ new Set();
+  for (const raw of setting.split("\n")) {
+    const entry = raw.trim().toLowerCase().replace(/\/+$/, "");
+    if (!entry) continue;
+    if (entry.includes("/")) paths.add(entry.replace(/^\/+/, ""));
+    else names.add(entry);
+  }
+  if (!names.size && !paths.size) return () => false;
+  return (path) => {
+    const p = path.toLowerCase();
+    return paths.has(p) || names.has(p.slice(p.lastIndexOf("/") + 1));
+  };
+}
+function walkFolders(view, folder, isExcluded, visit) {
+  var _a;
+  const items = (_a = view.fileItems) != null ? _a : {};
+  const pending = [{ folder, depth: 0 }];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    for (const child of next.folder.children) {
+      if (!(child instanceof import_obsidian2.TFolder) || isExcluded(child.path)) continue;
+      const depth = next.depth + 1;
+      const item = items[child.path];
+      if (isTreeItem(item)) visit(item, child, depth);
+      pending.push({ folder: child, depth });
+    }
+  }
+}
+function setFolders(view, root, isExcluded, should) {
+  var _a;
+  const apply = (item, folder, depth) => {
+    const collapsed = should(folder, depth);
+    if (collapsed !== null) setCollapsed(item, collapsed);
+  };
+  const self = (_a = view.fileItems) == null ? void 0 : _a[root.path];
+  if (!root.isRoot() && isTreeItem(self)) apply(self, root, 0);
+  walkFolders(view, root, isExcluded, apply);
+  syncButton(view);
+}
+function anyFolderExpanded(view, root, isExcluded) {
+  let found = false;
+  walkFolders(view, root, isExcluded, (item) => found = found || !item.collapsed);
+  return found;
+}
+function expandAncestors(view, folder) {
+  var _a;
+  for (let f = folder; f && !f.isRoot(); f = f.parent) {
+    const item = (_a = view.fileItems) == null ? void 0 : _a[f.path];
+    if (isTreeItem(item)) setCollapsed(item, false);
+  }
+  syncButton(view);
+}
+function selectedFolders(view) {
+  var _a, _b;
+  const tree = view.tree;
+  if (!tree) return [];
+  const items = ((_a = tree.selectedDoms) == null ? void 0 : _a.size) ? [...tree.selectedDoms] : [(_b = tree.focusedItem) != null ? _b : tree.activeDom];
+  const folders = /* @__PURE__ */ new Set();
+  for (const item of items) {
+    const file = item == null ? void 0 : item.file;
+    if (!file) continue;
+    const folder = file instanceof import_obsidian2.TFolder ? file : file.parent;
+    if (folder) folders.add(folder);
+  }
+  return [...folders];
+}
+function setCollapsed(item, collapsed) {
+  if (item.collapsed !== collapsed) void item.setCollapsed(collapsed, false);
+}
+function treeItems(view) {
+  var _a, _b, _c, _d, _e, _f;
+  const found = [];
+  const pending = [...(_e = (_d = (_c = (_b = (_a = view.tree) == null ? void 0 : _a.infinityScroll) == null ? void 0 : _b.rootEl) == null ? void 0 : _c.vChildren) == null ? void 0 : _d.children) != null ? _e : []];
+  for (let item = pending.pop(); item; item = pending.pop()) {
+    if (isTreeItem(item)) found.push(item);
+    const children = (_f = item.vChildren) == null ? void 0 : _f.children;
+    if (children) for (const child of children) pending.push(child);
+  }
+  return found;
+}
+function syncButton(view) {
+  var _a;
+  const tree = view.tree;
+  if (!tree || typeof tree.isAllCollapsed !== "boolean") return;
+  const collapsed = treeItems(view).every((item) => item.collapsed);
+  if (tree.isAllCollapsed === collapsed) return;
+  if (typeof tree.setAllCollapsed === "function") {
+    tree.setAllCollapsed(collapsed);
+  } else {
+    tree.isAllCollapsed = collapsed;
+    (_a = tree.handleCollapseAll) == null ? void 0 : _a.call(tree, collapsed);
+  }
+}
+function setPanel(app, view, collapsed) {
+  var _a;
+  if (view.tree) {
+    for (const item of treeItems(view)) setCollapsed(item, collapsed);
+    syncButton(view);
+  } else if (typeof ((_a = view.dom) == null ? void 0 : _a.setCollapseAll) === "function") {
+    view.dom.setCollapseAll(collapsed);
+    void app.workspace.requestSaveLayout();
+  }
+}
+function anyExpanded(view) {
+  var _a, _b;
+  if (view.tree) return treeItems(view).some((item) => !item.collapsed);
+  const dom = view.dom;
+  const results = (_b = (_a = dom == null ? void 0 : dom.vChildren) == null ? void 0 : _a.children) != null ? _b : [];
+  return results.length ? results.some((r) => r.collapsed === false) : (dom == null ? void 0 : dom.collapseAll) === false;
+}
+
+// src/fold-note.ts
+function parseOutline(text) {
+  const lines = text.split("\n");
+  const headings = [];
+  const lists = [];
+  let stack = [];
+  let fence = null;
+  let comment = false;
+  let math = false;
+  let start = 0;
+  if (/^---\s*$/.test(lines[0])) {
+    const end = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
+    if (end > 0) start = end + 1;
+  }
+  let paragraph = -1;
+  for (let i = start; i < lines.length; i++) {
+    const line = lines[i];
+    const mark = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = null;
+      continue;
+    }
+    if (comment || math) {
+      const token = comment ? "%%" : "$$";
+      if (line.includes(token)) comment = math = false;
+      continue;
+    }
+    if (mark && !(mark[1][0] === "`" && mark[2].includes("`"))) {
+      fence = mark[1];
+      paragraph = -1;
+      continue;
+    }
+    if (/^\s*%%/.test(line) && line.split("%%").length % 2 === 0) {
+      comment = true;
+      continue;
+    }
+    if (/^\s*\$\$/.test(line) && line.split("$$").length % 2 === 0) {
+      math = true;
+      continue;
+    }
+    const atx = /^ {0,3}(#{1,6})(?:\s|$)/.exec(line);
+    if (atx) {
+      headings.push({ line: i, level: atx[1].length });
+      stack = [];
+      paragraph = -1;
+      continue;
+    }
+    const setext = /^ {0,3}(=+|-+)\s*$/.exec(line);
+    if (setext && paragraph === i - 1 && paragraph >= 0) {
+      headings.push({ line: paragraph, level: setext[1][0] === "=" ? 1 : 2 });
+      paragraph = -1;
+      continue;
+    }
+    const item = /^(\s*)(?:[-*+]|\d+[.)])(?:\s|$)/.exec(line);
+    if (item && !/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      const indent = width(item[1]);
+      while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();
+      const parent = stack[stack.length - 1];
+      if (parent && !parent.added) {
+        parent.added = true;
+        lists.push(parent.line);
+      }
+      stack.push({ indent, line: i });
+      paragraph = -1;
+      continue;
+    }
+    if (!line.trim()) {
+      paragraph = -1;
+      continue;
+    }
+    if (stack.length && !/^\s/.test(line)) stack = [];
+    const plain = !stack.length && paragraph === -1 && !/^(\s{4}|\t|\s*[>|])/.test(line) && (i === start || !lines[i - 1].trim() || lastIsHeading(headings, i - 1));
+    paragraph = plain ? i : -1;
+  }
+  return { headings, lists: lists.sort((a, b) => a - b) };
+}
+function lastIsHeading(headings, line) {
+  return headings.length > 0 && headings[headings.length - 1].line === line;
+}
+function width(indent) {
+  let n = 0;
+  for (const c of indent) n += c === "	" ? 4 - n % 4 : 1;
+  return n;
+}
+function sectionAt(headings, line) {
+  let index = -1;
+  headings.forEach((h, i) => {
+    if (h.line <= line) index = i;
+  });
+  if (index === -1) return null;
+  const next = headings.slice(index + 1).find((h) => h.level <= headings[index].level);
+  return { from: headings[index].line, to: next ? next.line - 1 : Infinity };
+}
+function applyOp(outline, folded, op) {
+  const result = new Set(folded);
+  const { headings, lists } = outline;
+  const set = (line, fold) => fold ? result.add(line) : result.delete(line);
+  switch (op.type) {
+    case "fold":
+    case "unfold":
+      if (op.headings) headings.forEach((h) => set(h.line, op.type === "fold"));
+      if (op.lists) lists.forEach((line) => set(line, op.type === "fold"));
+      return result;
+    case "level":
+      headings.forEach((h) => set(h.line, h.level >= op.level));
+      return result;
+    default: {
+      const section = sectionAt(headings, op.line);
+      if (!section) return null;
+      const inside = (line) => line >= section.from && line <= section.to;
+      headings.forEach((h) => inside(h.line) && set(h.line, op.type === "fold-section"));
+      if (op.type === "unfold-section") lists.forEach((line) => inside(line) && set(line, false));
+      return result;
+    }
+  }
+}
+function foldableMode(view) {
+  const mode = view.currentMode;
+  return typeof (mode == null ? void 0 : mode.getFoldInfo) === "function" && typeof mode.applyFoldInfo === "function" ? mode : null;
+}
+function currentLine(view, headings) {
+  var _a, _b, _c;
+  if (view.getMode() === "source") return view.editor.getCursor().line;
+  const line = Math.floor(((_a = view.previewMode.getScroll()) != null ? _a : 0) + 0.01);
+  return Math.max(line, (_c = (_b = headings[0]) == null ? void 0 : _b.line) != null ? _c : 0);
+}
+function foldingDisabled(app, op) {
+  const vault = app.vault;
+  if (typeof (vault == null ? void 0 : vault.getConfig) !== "function" || op.type === "unfold" || op.type === "unfold-section") return false;
+  const off = (key) => {
+    var _a;
+    return ((_a = vault.getConfig) == null ? void 0 : _a.call(vault, key)) === false;
+  };
+  const [headings, lists] = op.type === "fold" ? [op.headings, op.lists] : [true, false];
+  return (!headings || off("foldHeading")) && (!lists || off("foldIndent"));
+}
+function foldNote(app, view, makeOp) {
+  var _a, _b;
+  const mode = foldableMode(view);
+  if (!mode) return "unsupported";
+  const text = view.getViewData();
+  const outline = parseOutline(text);
+  const current = mode.getFoldInfo();
+  const before = (_a = current == null ? void 0 : current.folds) != null ? _a : [];
+  const op = makeOp(outline);
+  if (foldingDisabled(app, op)) return "disabled";
+  const after = applyOp(outline, before.map((f) => f.from), op);
+  if (!after) return "no-heading";
+  if (after.size === before.length && before.every((f) => after.has(f.from))) return "done";
+  const kept = before.filter((f) => after.has(f.from));
+  const known = new Set(kept.map((f) => f.from));
+  const added = [...after].filter((line) => !known.has(line)).map((line) => ({ from: line, to: line }));
+  const info = {
+    folds: [...kept, ...added].sort((a, b) => a.from - b.from),
+    lines: (_b = current == null ? void 0 : current.lines) != null ? _b : text.split("\n").length
+  };
+  mode.applyFoldInfo(info);
+  if (view.getMode() === "preview") saveFolds(app, view.file, info);
+  return "done";
+}
+function saveFolds(app, file, info) {
+  const manager = app.foldManager;
+  if (file && typeof (manager == null ? void 0 : manager.save) === "function") manager.save(file, info);
+}
+
+// src/fold.ts
+var FOLD_LEVEL_MAX = 10;
+var COMMAND_LEVELS = 5;
+var DEFAULT_FOLD_SETTINGS = {
+  foldEnabled: true,
+  foldFileExplorer: true,
+  foldTags: true,
+  foldSearch: true,
+  foldBookmarks: true,
+  foldHeadings: true,
+  foldLists: true,
+  foldMenu: true,
+  foldOnStartup: false,
+  foldStartupLevel: 0,
+  foldExcludedFolders: ""
+};
+var PANEL_SETTING = {
+  "file-explorer": "foldFileExplorer",
+  tag: "foldTags",
+  search: "foldSearch",
+  bookmarks: "foldBookmarks"
+};
+var FoldController = class {
+  constructor(app, getSettings) {
+    this.app = app;
+    this.getSettings = getSettings;
+  }
+  attach(plugin) {
+    this.addPanelCommands(plugin);
+    this.addFolderCommands(plugin);
+    this.addNoteCommands(plugin);
+    plugin.registerEvent(
+      this.app.workspace.on("file-menu", (menu, file, source) => {
+        if (source !== "file-explorer-context-menu" || !(file instanceof import_obsidian3.TFolder) || file.isRoot()) return;
+        const s = this.getSettings();
+        if (s.foldEnabled && s.foldFileExplorer && s.foldMenu) this.addFolderMenu(menu, file);
+      })
+    );
+    if (!this.app.workspace.layoutReady) this.watchStartup(plugin);
+  }
+  // ---- コマンド ----
+  /** 使えない状況ではコマンドパレットに表示しない */
+  command(plugin, id, name, available, run) {
+    plugin.addCommand({
+      id,
+      name,
+      checkCallback: (checking) => {
+        if (!this.getSettings().foldEnabled || !available()) return false;
+        if (!checking) void this.guard(run);
+        return true;
+      }
+    });
+  }
+  /** Obsidian の内部仕様の変更などで失敗しても、ほかの操作に影響させない */
+  async guard(run) {
+    try {
+      await run();
+    } catch (e) {
+      console.error("ClickEdit: fold operation failed", e);
+      new import_obsidian3.Notice(t().foldFailed);
+    }
+  }
+  addPanelCommands(plugin) {
+    const s = t();
+    const names = {
+      "file-explorer": s.foldPanelFiles,
+      tag: s.foldPanelTags,
+      search: s.foldPanelSearch,
+      bookmarks: s.foldPanelBookmarks,
+      panels: s.foldPanelAll
+    };
+    const actions = [
+      ["collapse", s.foldCollapseCommand],
+      ["expand", s.foldExpandCommand],
+      ["toggle", s.foldToggleCommand]
+    ];
+    for (const target of [...PANEL_TYPES, "panels"]) {
+      const types = target === "panels" ? PANEL_TYPES : [target];
+      const active = () => types.filter((type) => this.panelAvailable(type));
+      for (const [action, name] of actions) {
+        this.command(
+          plugin,
+          `${action}-${target}`,
+          name.replace("{panel}", names[target]),
+          () => active().length > 0,
+          () => this.runPanels(active(), action)
+        );
+      }
+    }
+  }
+  panelAvailable(type) {
+    return this.getSettings()[PANEL_SETTING[type]] && this.app.workspace.getLeavesOfType(type).length > 0;
+  }
+  async runPanels(types, action) {
+    const isExcluded = this.excluded();
+    const root = this.app.vault.getRoot();
+    const loaded = await Promise.all(
+      types.map(async (type) => (await panelViews(this.app, type)).map((view) => ({ type, view })))
+    );
+    const panels = [].concat(...loaded);
+    const collapsed = action === "toggle" ? panels.some(
+      ({ type, view }) => type === "file-explorer" ? anyFolderExpanded(view, root, isExcluded) : anyExpanded(view)
+    ) : action === "collapse";
+    for (const { type, view } of panels) {
+      if (type === "file-explorer") setFolders(view, root, isExcluded, () => collapsed);
+      else setPanel(this.app, view, collapsed);
+    }
+  }
+  addFolderCommands(plugin) {
+    const s = t();
+    const explorer = () => this.panelAvailable("file-explorer");
+    const withFile = () => explorer() && !!this.app.workspace.getActiveFile();
+    const selected = (collapsed) => async () => {
+      const isExcluded = this.excluded();
+      let found = false;
+      for (const view of await panelViews(this.app, "file-explorer")) {
+        for (const folder of selectedFolders(view)) {
+          found = true;
+          setFolders(view, folder, isExcluded, () => collapsed);
+        }
+      }
+      if (!found) new import_obsidian3.Notice(s.foldNoSelection);
+    };
+    this.command(plugin, "collapse-selected-folder", s.foldCollapseSelected, explorer, selected(true));
+    this.command(plugin, "expand-selected-folder", s.foldExpandSelected, explorer, selected(false));
+    this.command(plugin, "expand-only-active-folder", s.foldOnlyActive, withFile, async () => {
+      var _a, _b;
+      const parent = (_b = (_a = this.app.workspace.getActiveFile()) == null ? void 0 : _a.parent) != null ? _b : null;
+      for (const view of await panelViews(this.app, "file-explorer")) {
+        setFolders(view, this.app.vault.getRoot(), this.excluded(), (folder) => isWithin(parent, folder) ? null : true);
+        expandAncestors(view, parent);
+      }
+    });
+    this.command(plugin, "reveal-active-file", s.foldReveal, withFile, () => this.revealActiveFile());
+    for (let level = 1; level <= COMMAND_LEVELS; level++) {
+      this.command(
+        plugin,
+        `expand-folders-to-level-${level}`,
+        s.foldToLevel.replace("{level}", String(level)),
+        explorer,
+        () => this.expandToLevel(level)
+      );
+    }
+  }
+  /** 最上位から level 階層分のフォルダを開き、それより深いフォルダを折りたたむ */
+  async expandToLevel(level) {
+    for (const view of await panelViews(this.app, "file-explorer")) {
+      setFolders(view, this.app.vault.getRoot(), this.excluded(), (_, depth) => depth > level);
+    }
+  }
+  async revealActiveFile() {
+    const file = this.app.workspace.getActiveFile();
+    const leaf = this.app.workspace.getLeavesOfType("file-explorer")[0];
+    if (!file || !leaf) return;
+    await this.app.workspace.revealLeaf(leaf);
+    const [view] = await panelViews(this.app, "file-explorer");
+    if (typeof (view == null ? void 0 : view.revealInFolder) !== "function") throw new Error("revealInFolder is not available");
+    view.revealInFolder(file);
+  }
+  addNoteCommands(plugin) {
+    const s = t();
+    const headings = () => this.getSettings().foldHeadings;
+    const lists = () => this.getSettings().foldLists;
+    const add = (id, name, enabled, op) => this.command(plugin, id, name, () => enabled() && !!this.activeNote(), () => {
+      const view = this.activeNote();
+      if (!view) return;
+      const result = foldNote(this.app, view, (outline) => op(outline, view));
+      if (result === "no-heading") new import_obsidian3.Notice(s.foldNoHeading);
+      else if (result === "disabled") new import_obsidian3.Notice(s.foldDisabled);
+      else if (result === "unsupported") throw new Error("getFoldInfo / applyFoldInfo is not available");
+    });
+    add("fold-headings", s.foldHeadingsAll, headings, () => ({ type: "fold", headings: true, lists: false }));
+    add("unfold-headings", s.unfoldHeadingsAll, headings, () => ({ type: "unfold", headings: true, lists: false }));
+    add("fold-lists", s.foldListsAll, lists, () => ({ type: "fold", headings: false, lists: true }));
+    add("unfold-lists", s.unfoldListsAll, lists, () => ({ type: "unfold", headings: false, lists: true }));
+    const either = () => headings() || lists();
+    add("fold-note", s.foldNoteAll, either, () => ({ type: "fold", headings: headings(), lists: lists() }));
+    add("unfold-note", s.unfoldNoteAll, either, () => ({ type: "unfold", headings: headings(), lists: lists() }));
+    add("fold-current-heading", s.foldSection, headings, (o, view) => ({
+      type: "fold-section",
+      line: currentLine(view, o.headings)
+    }));
+    add("unfold-current-heading", s.unfoldSection, headings, (o, view) => ({
+      type: "unfold-section",
+      line: currentLine(view, o.headings)
+    }));
+    for (let level = 1; level <= 6; level++) {
+      add(`unfold-to-heading-${level}`, s.foldToHeading.replace("{level}", String(level)), headings, () => ({ type: "level", level }));
+    }
+  }
+  /** 操作中のノート。サイドバーを操作しているときは、最後に使用したノート */
+  activeNote() {
+    var _a;
+    const { workspace } = this.app;
+    const active = workspace.getActiveViewOfType(import_obsidian3.MarkdownView);
+    if (active) return active;
+    const recent = (_a = workspace.getMostRecentLeaf()) == null ? void 0 : _a.view;
+    return recent instanceof import_obsidian3.MarkdownView ? recent : null;
+  }
+  excluded() {
+    var _a;
+    return excludeMatcher((_a = this.getSettings().foldExcludedFolders) != null ? _a : "");
+  }
+  // ---- 右クリックメニュー ----
+  addFolderMenu(menu, folder) {
+    const s = t();
+    const run = (action) => this.guard(async () => (await panelViews(this.app, "file-explorer")).forEach(action));
+    const add = (target, title, icon, action) => target.addItem((item) => item.setTitle(title).setIcon(icon).setSection("clickedit-fold").onClick(() => void action()));
+    const addAll = (target) => {
+      add(target, s.foldMenuCollapse, "chevrons-down-up", () => run((v) => setFolders(v, folder, this.excluded(), () => true)));
+      add(target, s.foldMenuExpand, "chevrons-up-down", () => run((v) => setFolders(v, folder, this.excluded(), () => false)));
+      add(
+        target,
+        s.foldMenuLevel,
+        "list-tree",
+        () => new LevelModal(
+          this.app,
+          (level) => (
+            // 選んだフォルダ自身を 1 階層目と数える
+            void run((v) => setFolders(v, folder, this.excluded(), (_, depth) => depth >= level))
+          )
+        ).open()
+      );
+      add(
+        target,
+        s.foldMenuOthers,
+        "fold-vertical",
+        () => run(
+          (v) => setFolders(
+            v,
+            this.app.vault.getRoot(),
+            this.excluded(),
+            (f) => isWithin(folder, f) || isWithin(f, folder) ? null : true
+          )
+        )
+      );
+    };
+    let submenu = null;
+    menu.addItem((item) => {
+      item.setTitle(s.foldMenuTitle).setIcon("list-tree").setSection("clickedit-fold");
+      if (typeof item.setSubmenu === "function") submenu = item.setSubmenu();
+      else item.setIsLabel(true);
+    });
+    addAll(submenu != null ? submenu : menu);
+  }
+  // ---- 起動時 ----
+  watchStartup(plugin) {
+    let timer = 0;
+    plugin.register(() => window.clearTimeout(timer));
+    this.app.workspace.onLayoutReady(() => {
+      const s = this.getSettings();
+      if (!s.foldEnabled || !s.foldFileExplorer || !s.foldOnStartup) return;
+      let retries = 40;
+      const run = () => this.guard(async () => {
+        const views = await panelViews(this.app, "file-explorer");
+        if (views.some((view) => view.ready === false) && retries-- > 0) {
+          timer = window.setTimeout(run, 50);
+          return;
+        }
+        await this.expandToLevel(s.foldStartupLevel);
+      });
+      timer = window.setTimeout(run, 0);
+    });
+  }
+};
+function isWithin(folder, ancestor) {
+  return !!folder && (folder === ancestor || ancestor.isRoot() || folder.path.startsWith(ancestor.path + "/"));
+}
+var LevelModal = class extends import_obsidian3.FuzzySuggestModal {
+  constructor(app, choose) {
+    super(app);
+    this.choose = choose;
+    this.setPlaceholder(t().foldLevelPrompt);
+  }
+  getItems() {
+    return Array.from({ length: FOLD_LEVEL_MAX }, (_, i) => i + 1);
+  }
+  getItemText(level) {
+    return t().foldLevelItem.replace("{level}", String(level));
+  }
+  onChooseItem(level) {
+    this.choose(level);
+  }
+};
+
+// src/recent-tab.ts
+var import_obsidian4 = require("obsidian");
 var TAB_HISTORY_MIN = 1;
 var TAB_HISTORY_MAX = 100;
 var TAB_HISTORY_DEFAULT = 30;
@@ -367,7 +1078,7 @@ var RecentTabSwitcher = class {
     });
   }
   watchDetach(plugin) {
-    const proto = import_obsidian2.WorkspaceLeaf.prototype;
+    const proto = import_obsidian4.WorkspaceLeaf.prototype;
     const original = proto.detach;
     let enabled = true;
     const switcher = this;
@@ -426,7 +1137,7 @@ var RecentTabSwitcher = class {
     return leaf && this.isInSidebar(leaf) ? workspace.getMostRecentLeaf(workspace.rootSplit) : leaf;
   }
   closeAndReturn(leaf) {
-    if (!import_obsidian2.Platform.isPhone && leaf.getViewState().pinned) {
+    if (!import_obsidian4.Platform.isPhone && leaf.getViewState().pinned) {
       leaf.setPinned(false);
       return;
     }
@@ -456,9 +1167,10 @@ var DEFAULT_SETTINGS = {
   openAllNonMarkdown: false,
   openFileExtensions: defaultExtensionMap(),
   returnToRecentTab: true,
-  tabHistoryLimit: TAB_HISTORY_DEFAULT
+  tabHistoryLimit: TAB_HISTORY_DEFAULT,
+  ...DEFAULT_FOLD_SETTINGS
 };
-var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
+var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -468,7 +1180,7 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
     const s = t();
     const settings = this.plugin.settings;
     containerEl.empty();
-    const toggle = (name, desc, key) => new import_obsidian3.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian5.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await this.plugin.saveSettings();
@@ -477,13 +1189,13 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
     toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
     toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
     toggle(s.escapeName, s.escapeDesc, "escapeToReading");
-    new import_obsidian3.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+    new import_obsidian5.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
       (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
         settings.editMode = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+    new import_obsidian5.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
       (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
         settings.cursorPosition = v;
         await this.plugin.saveSettings();
@@ -494,39 +1206,62 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
-    new import_obsidian3.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+    new import_obsidian5.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
       ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
         settings.pinnedMenuItems = v;
         await this.plugin.saveSettings();
       });
       ta.inputEl.rows = 3;
     });
-    new import_obsidian3.Setting(containerEl).setName(s.tabSection).setHeading();
+    new import_obsidian5.Setting(containerEl).setName(s.tabSection).setHeading();
     toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
-    new import_obsidian3.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
+    new import_obsidian5.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
       (sl) => sl.setLimits(TAB_HISTORY_MIN, TAB_HISTORY_MAX, 1).setValue(settings.tabHistoryLimit).setDynamicTooltip().onChange(async (v) => {
         settings.tabHistoryLimit = v;
         await this.plugin.saveSettings();
       })
     );
+    new import_obsidian5.Setting(containerEl).setName(s.foldSectionName).setHeading();
+    toggle(s.foldEnabledName, s.foldEnabledDesc, "foldEnabled");
+    toggle(s.foldFilesName, s.foldFilesDesc, "foldFileExplorer");
+    toggle(s.foldTagsName, s.foldTagsDesc, "foldTags");
+    toggle(s.foldSearchName, s.foldSearchDesc, "foldSearch");
+    toggle(s.foldBookmarksName, s.foldBookmarksDesc, "foldBookmarks");
+    toggle(s.foldHeadingsName, s.foldHeadingsDesc, "foldHeadings");
+    toggle(s.foldListsName, s.foldListsDesc, "foldLists");
+    toggle(s.foldMenuName, s.foldMenuDesc, "foldMenu");
+    toggle(s.foldStartupName, s.foldStartupDesc, "foldOnStartup");
+    new import_obsidian5.Setting(containerEl).setName(s.foldStartupLevelName).setDesc(s.foldStartupLevelDesc).addSlider(
+      (sl) => sl.setLimits(0, FOLD_LEVEL_MAX, 1).setValue(settings.foldStartupLevel).setDynamicTooltip().onChange(async (v) => {
+        settings.foldStartupLevel = v;
+        await this.plugin.saveSettings();
+      })
+    );
+    new import_obsidian5.Setting(containerEl).setName(s.foldExcludedName).setDesc(s.foldExcludedDesc).addTextArea((ta) => {
+      ta.setPlaceholder("attachments").setValue(settings.foldExcludedFolders).onChange(async (v) => {
+        settings.foldExcludedFolders = v;
+        await this.plugin.saveSettings();
+      });
+      ta.inputEl.rows = 3;
+    });
     this.displayFileSection(containerEl);
   }
   /** 「ファイル操作」セクション */
   displayFileSection(containerEl) {
     const s = t();
     const settings = this.plugin.settings;
-    const heading = new import_obsidian3.Setting(containerEl).setName(s.fileSection).setHeading();
-    if (!import_obsidian3.Platform.isDesktopApp) {
+    const heading = new import_obsidian5.Setting(containerEl).setName(s.fileSection).setHeading();
+    if (!import_obsidian5.Platform.isDesktopApp) {
       heading.setDesc(s.fileSectionMobile);
       return;
     }
-    new import_obsidian3.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
+    new import_obsidian5.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
       (tg) => tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
         settings.openFileOnDoubleClick = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
+    new import_obsidian5.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
       (tg) => tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
         settings.openAllNonMarkdown = v;
         renderList();
@@ -538,8 +1273,8 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
       const { valid, invalid } = parseExtensions(input);
       const map = settings.openFileExtensions;
       const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
-      if (invalid.length) new import_obsidian3.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
-      else if (valid.length && !added.length) new import_obsidian3.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+      if (invalid.length) new import_obsidian5.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+      else if (valid.length && !added.length) new import_obsidian5.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
       if (!added.length) return;
       for (const ext of added) map[ext] = true;
       input = "";
@@ -547,9 +1282,9 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
       details.open = true;
       renderList();
       await this.plugin.saveSettings();
-      new import_obsidian3.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+      new import_obsidian5.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
     };
-    const addSetting = new import_obsidian3.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
+    const addSetting = new import_obsidian5.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
       text.setPlaceholder("dwg, txt").onChange((v) => input = v);
       text.inputEl.addEventListener("keydown", (evt) => {
         if (evt.key === "Enter" && !evt.isComposing) void add();
@@ -565,7 +1300,7 @@ var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
       list.empty();
       for (const ext of exts) {
         const covered = settings.openAllNonMarkdown && ext !== "md";
-        const row = new import_obsidian3.Setting(list).setName(`.${ext}`);
+        const row = new import_obsidian5.Setting(list).setName(`.${ext}`);
         if (covered) row.setDesc(s.extCovered);
         row.addToggle(
           (tg) => tg.setValue(covered || map[ext]).setDisabled(covered).onChange(async (v) => {
@@ -837,7 +1572,7 @@ function renderedText(root, node, offset) {
 }
 
 // src/adaptive-menu.ts
-var import_obsidian4 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 
 // src/menu-order.ts
 function decideDirection(clickY, rect, tolerance = 4) {
@@ -1064,7 +1799,7 @@ var AdaptiveMenuOrder = class {
   onMouseDown(evt) {
     var _a;
     const target = asElement(evt.target);
-    if (!isRightClickPress(evt, import_obsidian4.Platform.isMacOS)) {
+    if (!isRightClickPress(evt, import_obsidian6.Platform.isMacOS)) {
       this.rightClick = null;
       return;
     }
@@ -1092,7 +1827,7 @@ var AdaptiveMenuOrder = class {
   }
   /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
   patch(name, after) {
-    const proto = import_obsidian4.Menu.prototype;
+    const proto = import_obsidian6.Menu.prototype;
     const original = proto[name];
     if (typeof original !== "function") return;
     const self = this;
@@ -1293,7 +2028,7 @@ var INTERACTIVE_SELECTOR = [
   ".footnote-backref"
 ].join(",");
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian5.Plugin {
+var ClickEditPlugin = class extends import_obsidian7.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -1313,7 +2048,7 @@ var ClickEditPlugin = class extends import_obsidian5.Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian5.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian7.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
@@ -1329,13 +2064,14 @@ var ClickEditPlugin = class extends import_obsidian5.Plugin {
     ).attach(this);
     new FileOpener(this.app, () => this.settings).attach(this);
     new RecentTabSwitcher(this.app, () => this.settings).attach(this);
+    new FoldController(this.app, () => this.settings).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian5.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian7.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -1405,7 +2141,7 @@ var ClickEditPlugin = class extends import_obsidian5.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian5.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian7.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -1714,7 +2450,7 @@ var ClickEditPlugin = class extends import_obsidian5.Plugin {
   escapeToReading(target) {
     var _a, _b;
     if (!this.settings.escapeToReading) return false;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian5.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian7.MarkdownView);
     if (!view || view.getMode() !== "source") return false;
     if (!target || !view.contentEl.contains(target)) return false;
     if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return false;
