@@ -1922,11 +1922,9 @@ var LiveEditor = class {
     }
     if (update.docChanged) {
       if (this.range) {
-        const from = update.changes.mapPos(this.range.from, 1);
-        const to = update.changes.mapPos(this.range.to, -1);
-        this.range = to > from ? { from, to } : null;
+        this.range = mapRange(this.range, update);
         this.dirty = true;
-        this.decorations = this.decorations.map(update.changes);
+        this.show();
       }
       if (this.path && this.owner.hasRecord(this.path)) this.scheduleSync();
     }
@@ -1937,6 +1935,9 @@ var LiveEditor = class {
     this.dirty = false;
     const link = this.path ? this.owner.linkToShow(this.path, docText(this.view, this.owner.hasRecord(this.path))) : null;
     this.range = link && { from: link.from, to: link.to };
+    this.show();
+  }
+  show() {
     this.decorations = this.range ? import_view.Decoration.set(this.owner.decoration().range(this.range.from, this.range.to)) : import_view.Decoration.none;
   }
   /** 次のタイミングで表示を更新する。クリックやエディタの更新の処理中には行わない */
@@ -2060,6 +2061,18 @@ var LiveEditor = class {
 };
 function docText(view, needed) {
   return needed ? view.state.doc.toString() : "";
+}
+function mapRange(range, { changes, startState, state }) {
+  const from = changes.mapPos(range.from, 1);
+  let to = changes.mapPos(range.to, -1);
+  changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
+    if (fromA >= range.to || toA < range.to) return;
+    const tail = startState.doc.sliceString(Math.max(fromA, range.from), range.to);
+    const lead = Math.max(0, range.from - fromA);
+    if (inserted.sliceString(lead, lead + tail.length) === tail) to = fromB + lead + tail.length;
+  }, true);
+  if (to > from && !startState.doc.sliceString(range.from, range.to).includes("\n")) to = Math.min(to, state.doc.lineAt(from).to);
+  return to > from ? { from, to } : null;
 }
 function isReplaced(update) {
   let replaced = false;

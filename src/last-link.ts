@@ -513,6 +513,11 @@ class ReadingSection extends MarkdownRenderChild {
 	}
 }
 
+interface Span {
+	from: number;
+	to: number;
+}
+
 const refreshEffect = StateEffect.define<null>();
 
 function editorExtension(owner: LastLinkHighlighter): Extension {
@@ -528,7 +533,7 @@ class LiveEditor {
 	decorations: DecorationSet = Decoration.none;
 	path: string | null = null;
 	/** 強調表示するリンクの現在の範囲 */
-	private range: { from: number; to: number } | null = null;
+	private range: Span | null = null;
 	/** 範囲を変更に合わせて動かした後、まだ記録に反映していない */
 	private dirty = false;
 	private syncTimer: number | null = null;
@@ -573,11 +578,9 @@ class LiveEditor {
 		}
 		if (update.docChanged) {
 			if (this.range) {
-				const from = update.changes.mapPos(this.range.from, 1);
-				const to = update.changes.mapPos(this.range.to, -1);
-				this.range = to > from ? { from, to } : null;
+				this.range = mapRange(this.range, update);
 				this.dirty = true;
-				this.decorations = this.decorations.map(update.changes);
+				this.show();
 			}
 			if (this.path && this.owner.hasRecord(this.path)) this.scheduleSync();
 		}
@@ -589,6 +592,10 @@ class LiveEditor {
 		this.dirty = false;
 		const link = this.path ? this.owner.linkToShow(this.path, docText(this.view, this.owner.hasRecord(this.path))) : null;
 		this.range = link && { from: link.from, to: link.to };
+		this.show();
+	}
+
+	private show(): void {
 		this.decorations = this.range ? Decoration.set(this.owner.decoration().range(this.range.from, this.range.to)) : Decoration.none;
 	}
 
@@ -733,6 +740,23 @@ function docText(view: EditorView, needed: boolean): string {
 }
 
 /** ファイルの読み込みなどで、本文全体が置き換えられたか */
+/** リンクの範囲を、変更に合わせて動かす。リンクがなくなった場合は null */
+export function mapRange(range: Span, { changes, startState, state }: Pick<ViewUpdate, "changes" | "startState" | "state">): Span | null {
+	const from = changes.mapPos(range.from, 1);
+	let to = changes.mapPos(range.to, -1);
+	// リストや引用での Enter は、直前の 1 文字を「同じ文字 + 改行 + 行頭の記号」に置き換える編集になる。
+	// そのまま動かすと次の行の記号まで範囲に入るため、リンクの末尾が残っていれば、そこで止める
+	changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
+		if (fromA >= range.to || toA < range.to) return;
+		const tail = startState.doc.sliceString(Math.max(fromA, range.from), range.to);
+		const lead = Math.max(0, range.from - fromA);
+		if (inserted.sliceString(lead, lead + tail.length) === tail) to = fromB + lead + tail.length;
+	}, true);
+	// リンクの途中で改行した場合は、最初の行だけを残す
+	if (to > from && !startState.doc.sliceString(range.from, range.to).includes("\n")) to = Math.min(to, state.doc.lineAt(from).to);
+	return to > from ? { from, to } : null;
+}
+
 function isReplaced(update: ViewUpdate): boolean {
 	let replaced = false;
 	update.changes.iterChanges((from, to) => {
