@@ -32,11 +32,11 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian7 = require("obsidian");
-var import_view2 = require("@codemirror/view");
+var import_obsidian8 = require("obsidian");
+var import_view3 = require("@codemirror/view");
 
 // src/settings.ts
-var import_obsidian5 = require("obsidian");
+var import_obsidian6 = require("obsidian");
 
 // src/i18n.ts
 var obsidian = __toESM(require("obsidian"));
@@ -70,6 +70,38 @@ var en = {
   adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor.",
   pinnedMenuName: "Context menu items to keep near the cursor",
   pinnedMenuDesc: "Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable.",
+  linkSection: "Link actions",
+  lastLinkName: "Highlight the last clicked link",
+  lastLinkDesc: "Highlight the link you clicked last in each note. The note content is not changed.",
+  lastLinkInternalName: "Include internal links",
+  lastLinkInternalDesc: "Links to notes, headings, and blocks.",
+  lastLinkExternalName: "Include external links",
+  lastLinkExternalDesc: "Links to web pages (HTTP and HTTPS).",
+  lastLinkAttachmentName: "Include attachment links",
+  lastLinkAttachmentDesc: "Links to files other than notes, such as PDFs and images.",
+  lastLinkPersistName: "Keep records after restart",
+  lastLinkPersistDesc: "Save the clicked positions in the plugin data. When off, saved records are deleted and highlights last only until you close Obsidian.",
+  lastLinkColorName: "Highlight color",
+  lastLinkColorDesc: "The background color of the highlight. Lightness is adjusted to the theme so that link text stays readable. Underlines and borders use a stronger shade of the same color.",
+  lastLinkColorReset: "Restore default",
+  lastLinkStyleName: "Highlight style",
+  lastLinkStyleDesc: "Choose how the link is highlighted. The link's text color does not change.",
+  lastLinkStyleBackground: "Background",
+  lastLinkStyleUnderline: "Underline",
+  lastLinkStyleOutline: "Border",
+  lastLinkStyleBoth: "Background and underline",
+  lastLinkClearName: "Clear the current note's record",
+  lastLinkClearDesc: "Remove the highlight from the note that is currently open.",
+  lastLinkClearButton: "Clear",
+  lastLinkClearNone: "The current note has no record.",
+  lastLinkCleared: 'Cleared the record for "{file}".',
+  lastLinkClearAllName: "Clear all records",
+  lastLinkClearAllDesc: "Remove the highlights from every note.",
+  lastLinkClearAllButton: "Clear all",
+  lastLinkClearAllNone: "There are no records.",
+  lastLinkClearAllConfirm: "Clear the records of {count} note(s)? This cannot be undone.",
+  lastLinkClearedAll: "Cleared all records.",
+  cancel: "Cancel",
   tabSection: "Tab actions",
   recentTabName: "Return to the most recently used tab",
   recentTabDesc: "When you close a tab, automatically switch to the tab you were using just before it.",
@@ -180,6 +212,38 @@ var ja = {
   adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002",
   pinnedMenuName: "\u30AB\u30FC\u30BD\u30EB\u8FD1\u304F\u306B\u79FB\u52D5\u3059\u308B\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u9805\u76EE",
   pinnedMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u306B\u6700\u3082\u8FD1\u3044\u9805\u76EE\u306E\u3059\u3050\u96A3\uFF08\u30AB\u30FC\u30BD\u30EB\u304B\u3089 2 \u756A\u76EE\u306E\u4F4D\u7F6E\uFF09\u306B\u79FB\u52D5\u3059\u308B\u9805\u76EE\u540D\u3092 1 \u884C\u306B 1 \u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u8907\u6570\u5165\u529B\u3059\u308B\u3068\u4E0A\u304B\u3089\u9806\u306B 2 \u756A\u76EE\u30013 \u756A\u76EE\u2026\u306B\u4E26\u3073\u307E\u3059\u3002\u7A7A\u6B04\u306B\u3059\u308B\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002",
+  linkSection: "\u30EA\u30F3\u30AF\u64CD\u4F5C",
+  lastLinkName: "\u6700\u7D42\u30AF\u30EA\u30C3\u30AF\u30EA\u30F3\u30AF\u306E\u5F37\u8ABF\u8868\u793A",
+  lastLinkDesc: "\u30CE\u30FC\u30C8\u3054\u3068\u306B\u3001\u6700\u5F8C\u306B\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u30EA\u30F3\u30AF\u3092\u5F37\u8ABF\u8868\u793A\u3057\u307E\u3059\u3002\u30CE\u30FC\u30C8\u306E\u5185\u5BB9\u306F\u5909\u66F4\u3057\u307E\u305B\u3093\u3002",
+  lastLinkInternalName: "\u5185\u90E8\u30EA\u30F3\u30AF\u3092\u5BFE\u8C61\u306B\u3059\u308B",
+  lastLinkInternalDesc: "\u30CE\u30FC\u30C8\u30FB\u898B\u51FA\u3057\u30FB\u30D6\u30ED\u30C3\u30AF\u3078\u306E\u30EA\u30F3\u30AF\u304C\u5BFE\u8C61\u3067\u3059\u3002",
+  lastLinkExternalName: "\u5916\u90E8\u30EA\u30F3\u30AF\u3092\u5BFE\u8C61\u306B\u3059\u308B",
+  lastLinkExternalDesc: "Web\u30DA\u30FC\u30B8\uFF08HTTP\u30FBHTTPS\uFF09\u3078\u306E\u30EA\u30F3\u30AF\u304C\u5BFE\u8C61\u3067\u3059\u3002",
+  lastLinkAttachmentName: "\u6DFB\u4ED8\u30D5\u30A1\u30A4\u30EB\u30EA\u30F3\u30AF\u3092\u5BFE\u8C61\u306B\u3059\u308B",
+  lastLinkAttachmentDesc: "PDF\u3084\u753B\u50CF\u306A\u3069\u3001\u30CE\u30FC\u30C8\u4EE5\u5916\u306E\u30D5\u30A1\u30A4\u30EB\u3078\u306E\u30EA\u30F3\u30AF\u304C\u5BFE\u8C61\u3067\u3059\u3002",
+  lastLinkPersistName: "\u518D\u8D77\u52D5\u5F8C\u3082\u8A18\u9332\u3092\u4FDD\u6301\u3059\u308B",
+  lastLinkPersistDesc: "\u30AF\u30EA\u30C3\u30AF\u3057\u305F\u4F4D\u7F6E\u3092\u30D7\u30E9\u30B0\u30A4\u30F3\u306E\u30C7\u30FC\u30BF\u306B\u4FDD\u5B58\u3057\u307E\u3059\u3002\u30AA\u30D5\u306B\u3059\u308B\u3068\u4FDD\u5B58\u6E08\u307F\u306E\u8A18\u9332\u3092\u524A\u9664\u3057\u3001\u5F37\u8ABF\u8868\u793A\u306FObsidian\u3092\u7D42\u4E86\u3059\u308B\u307E\u3067\u306E\u9593\u3060\u3051\u6709\u52B9\u306B\u306A\u308A\u307E\u3059\u3002",
+  lastLinkColorName: "\u5F37\u8ABF\u8868\u793A\u306E\u80CC\u666F\u8272",
+  lastLinkColorDesc: "\u30EA\u30F3\u30AF\u306E\u6587\u5B57\u304C\u8AAD\u307F\u306B\u304F\u304F\u306A\u3089\u306A\u3044\u3088\u3046\u3001\u30C6\u30FC\u30DE\u306B\u5408\u308F\u305B\u3066\u6FC3\u3055\u3092\u81EA\u52D5\u3067\u8ABF\u6574\u3057\u307E\u3059\u3002\u4E0B\u7DDA\u3068\u67A0\u7DDA\u306B\u306F\u3001\u540C\u3058\u8272\u3092\u898B\u3084\u3059\u3044\u6FC3\u3055\u306B\u3057\u3066\u4F7F\u3044\u307E\u3059\u3002",
+  lastLinkColorReset: "\u521D\u671F\u5024\u306B\u623B\u3059",
+  lastLinkStyleName: "\u5F37\u8ABF\u8868\u793A\u306E\u65B9\u5F0F",
+  lastLinkStyleDesc: "\u5F37\u8ABF\u8868\u793A\u306E\u898B\u305F\u76EE\u3092\u9078\u629E\u3057\u307E\u3059\u3002\u30EA\u30F3\u30AF\u306E\u6587\u5B57\u8272\u306F\u5909\u308F\u308A\u307E\u305B\u3093\u3002",
+  lastLinkStyleBackground: "\u80CC\u666F\u8272",
+  lastLinkStyleUnderline: "\u4E0B\u7DDA",
+  lastLinkStyleOutline: "\u67A0\u7DDA",
+  lastLinkStyleBoth: "\u80CC\u666F\u8272\uFF0B\u4E0B\u7DDA",
+  lastLinkClearName: "\u73FE\u5728\u306E\u30CE\u30FC\u30C8\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2",
+  lastLinkClearDesc: "\u73FE\u5728\u958B\u3044\u3066\u3044\u308B\u30CE\u30FC\u30C8\u306E\u5F37\u8ABF\u8868\u793A\u3092\u89E3\u9664\u3057\u307E\u3059\u3002",
+  lastLinkClearButton: "\u30AF\u30EA\u30A2",
+  lastLinkClearNone: "\u73FE\u5728\u306E\u30CE\u30FC\u30C8\u306B\u306F\u8A18\u9332\u304C\u3042\u308A\u307E\u305B\u3093\u3002",
+  lastLinkCleared: "\u300C{file}\u300D\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2\u3057\u307E\u3057\u305F\u3002",
+  lastLinkClearAllName: "\u3059\u3079\u3066\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2",
+  lastLinkClearAllDesc: "\u3059\u3079\u3066\u306E\u30CE\u30FC\u30C8\u306E\u5F37\u8ABF\u8868\u793A\u3092\u89E3\u9664\u3057\u307E\u3059\u3002",
+  lastLinkClearAllButton: "\u3059\u3079\u3066\u30AF\u30EA\u30A2",
+  lastLinkClearAllNone: "\u8A18\u9332\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
+  lastLinkClearAllConfirm: "{count}\u4EF6\u306E\u30CE\u30FC\u30C8\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2\u3057\u307E\u3059\u3002\u3053\u306E\u64CD\u4F5C\u306F\u5143\u306B\u623B\u305B\u307E\u305B\u3093\u3002",
+  lastLinkClearedAll: "\u3059\u3079\u3066\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2\u3057\u307E\u3057\u305F\u3002",
+  cancel: "\u30AD\u30E3\u30F3\u30BB\u30EB",
   tabSection: "\u30BF\u30D6\u64CD\u4F5C",
   recentTabName: "\u6700\u8FD1\u4F7F\u7528\u3057\u305F\u30BF\u30D6\u306B\u623B\u308B",
   recentTabDesc: "\u30BF\u30D6\u3092\u9589\u3058\u305F\u3068\u304D\u3001\u76F4\u524D\u307E\u3067\u4F7F\u7528\u3057\u3066\u3044\u305F\u30BF\u30D6\u306B\u81EA\u52D5\u7684\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\u3002",
@@ -1024,8 +1088,826 @@ var LevelModal = class extends import_obsidian3.FuzzySuggestModal {
   }
 };
 
-// src/recent-tab.ts
+// src/last-link.ts
 var import_obsidian4 = require("obsidian");
+var import_state = require("@codemirror/state");
+var import_view = require("@codemirror/view");
+
+// src/last-link-parse.ts
+var CONTEXT = 32;
+var STRONG_MATCH = 12;
+var WEB = /^https?:\/\//i;
+var SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+var TOKENS = new RegExp(
+  [
+    // Wiki リンク・埋め込み
+    /(?<wikiEmbed>!)?\[\[(?<wiki>[^[\]\n]+)\]\]/,
+    // Markdown リンク・画像
+    /(?<image>!)?\[(?<text>(?:\\.|[^[\]\\\n]|\[[^[\]\n]*\])*)\]\([ \t]*(?:<(?<angled>[^<>\n]+)>|(?<dest>(?:\\.|[^\s()<>\\]|\([^()\s<>]*\))+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*\)/,
+    // <https://…>
+    /<(?<auto>https?:\/\/[^<>\s]+)>/,
+    // 直接記述の URL
+    /(?<bare>https?:\/\/[^\s<>`"|[\]]+)/
+  ].map((r) => r.source).join("|"),
+  "gi"
+);
+var blank = (s) => s.replace(/[^\n]/g, " ");
+function maskHidden(text) {
+  const lines = text.split("\n");
+  let i = 0;
+  if (/^---\s*$/.test(lines[0])) {
+    const end = lines.findIndex((l, n) => n > 0 && /^---\s*$/.test(l));
+    for (; i <= end; i++) lines[i] = blank(lines[i]);
+  }
+  let fence = "";
+  for (; i < lines.length; i++) {
+    const m = lines[i].match(/^(?:\s|>|[-*+]\s|\d+[.)]\s)*(`{3,}|~{3,})(.*)$/);
+    if (fence) {
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && !m[2].trim()) fence = "";
+      lines[i] = blank(lines[i]);
+    } else if (m && !(m[1][0] === "`" && m[2].includes("`"))) {
+      fence = m[1];
+      lines[i] = blank(lines[i]);
+    }
+  }
+  return lines.join("\n").replace(/(`+)(?!`)[^\n]*?[^`\n]\1(?!`)|<!--[\s\S]*?-->|%%[\s\S]*?%%/g, blank);
+}
+function trimBareUrl(url) {
+  var _a, _b;
+  let extra = ((_a = url.match(/\)/g)) != null ? _a : []).length - ((_b = url.match(/\(/g)) != null ? _b : []).length;
+  url = url.replace(/[.,;:!?]+$/, "");
+  while (extra > 0 && url.endsWith(")")) {
+    url = url.slice(0, -1).replace(/[.,;:!?]+$/, "");
+    extra--;
+  }
+  return url;
+}
+function normalizeLabel(s) {
+  return s.replace(/[\s*_~=`\\]/g, "");
+}
+function normalizeNewlines(text) {
+  return text.includes("\r") ? text.replace(/\r\n?/g, "\n") : text;
+}
+function parseLinks(source) {
+  var _a, _b;
+  const text = normalizeNewlines(source);
+  const links = [];
+  if (!text.includes("[") && !/https?:\/\//i.test(text)) return links;
+  const masked = maskHidden(text);
+  let line = 0;
+  let counted = 0;
+  TOKENS.lastIndex = 0;
+  for (let m = TOKENS.exec(masked); m; m = TOKENS.exec(masked)) {
+    const g = m.groups;
+    const from = m.index;
+    const prev = (_a = masked[from - 1]) != null ? _a : "";
+    if (prev === "\\") {
+      TOKENS.lastIndex = from + 1;
+      continue;
+    }
+    if (g.wikiEmbed || g.image) continue;
+    let to = from + m[0].length;
+    let target;
+    let label;
+    if (g.wiki !== void 0) {
+      const pipe = g.wiki.search(/\\?\|/);
+      target = (pipe < 0 ? g.wiki : g.wiki.slice(0, pipe)).trim();
+      label = pipe < 0 ? target.replace(/^#/, "").replace(/#/g, ">") : g.wiki.slice(pipe).replace(/^\\?\|/, "");
+    } else if (g.text !== void 0) {
+      target = (_b = g.angled) != null ? _b : g.dest;
+      label = text.slice(from + 1, from + 1 + g.text.length);
+    } else if (g.auto) {
+      target = label = g.auto;
+    } else {
+      if (/[=\w"'/]/.test(prev)) continue;
+      target = label = trimBareUrl(g.bare);
+      to = from + target.length;
+    }
+    const web = g.wiki === void 0 && WEB.test(target);
+    if (!target || !web && g.wiki === void 0 && SCHEME.test(target)) continue;
+    for (; counted < from; counted++) if (text[counted] === "\n") line++;
+    links.push({ raw: text.slice(from, to), target, label: normalizeLabel(label), web, from, to, line });
+  }
+  return links;
+}
+function targetKey(target, web) {
+  const s = target.trim().replace(/\\([|()[\]])/g, "$1");
+  if (web) {
+    try {
+      const url = new URL(s.replace(/&amp;/gi, "&"));
+      return url.protocol === "http:" || url.protocol === "https:" ? "web:" + url.href : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  let path = s;
+  try {
+    path = decodeURIComponent(s);
+  } catch (e) {
+  }
+  return "note:" + path.normalize("NFC");
+}
+function createRecord(text, links, link, time) {
+  const same = links.filter((l) => l.raw === link.raw);
+  return {
+    raw: link.raw,
+    before: text.slice(Math.max(0, link.from - CONTEXT), link.from),
+    after: text.slice(link.to, link.to + CONTEXT),
+    nth: same.indexOf(link),
+    same: same.length,
+    index: links.indexOf(link),
+    total: links.length,
+    time
+  };
+}
+function sameRecord(a, b) {
+  return a.raw === b.raw && a.before === b.before && a.after === b.after && a.nth === b.nth && a.same === b.same && a.index === b.index && a.total === b.total;
+}
+function contextScore(text, link, rec) {
+  let score = 0;
+  const { before, after } = rec;
+  for (let i = 1; i <= before.length && before[before.length - i] === text[link.from - i]; i++) score++;
+  for (let i = 0; i < after.length && after[i] === text[link.to + i]; i++) score++;
+  return score;
+}
+function resolveRecord(source, links, rec) {
+  const text = normalizeNewlines(source);
+  const best = (items, order) => {
+    let found2 = null;
+    let score = -1;
+    let distance = 0;
+    items.forEach((link, i) => {
+      const s = contextScore(text, link, rec);
+      const d = Math.abs(i - order);
+      if (s > score || s === score && d < distance) [found2, score, distance] = [link, s, d];
+    });
+    return { link: found2, score };
+  };
+  const same = links.filter((l) => l.raw === rec.raw);
+  const nearest = best(same, rec.nth);
+  if (same.length && same.length >= rec.same) return nearest.link;
+  const half = (rec.before.length + rec.after.length) / 2;
+  const [old] = parseLinks(rec.raw);
+  const key = old && targetKey(old.target, old.web);
+  const edited = best(key ? links.filter((l) => l.raw !== rec.raw && targetKey(l.target, l.web) === key) : [], rec.nth);
+  const found = edited.score > nearest.score ? edited : nearest;
+  if (found.link && found.score >= half) return found.link;
+  const at = links.length === rec.total && !same.length ? links[rec.index] : void 0;
+  return at && contextScore(text, at, rec) >= Math.min(STRONG_MATCH, half * 2) ? at : null;
+}
+function pairRendered(rendered, links) {
+  var _a;
+  const result = rendered.map(() => null);
+  const group = (items, key) => {
+    const map = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const k = key(item);
+      if (k === null) continue;
+      const list = map.get(k);
+      if (list) list.push(item);
+      else map.set(k, [item]);
+    }
+    return map;
+  };
+  const indexes = rendered.map((_, i) => i);
+  const sources = group(links, (l) => targetKey(l.target, l.web));
+  for (const [key, items] of group(indexes, (i) => targetKey(rendered[i].target, rendered[i].web))) {
+    const candidates = (_a = sources.get(key)) != null ? _a : [];
+    if (candidates.length === items.length) {
+      items.forEach((i, n) => result[i] = candidates[n]);
+      continue;
+    }
+    const byLabel = group(candidates, (l) => l.label);
+    for (const [label, sub] of group(items, (i) => normalizeLabel(rendered[i].label))) {
+      const matches = byLabel.get(label);
+      if ((matches == null ? void 0 : matches.length) === sub.length) sub.forEach((i, n) => result[i] = matches[n]);
+    }
+  }
+  return result;
+}
+
+// src/last-link-style.ts
+var LAST_LINK_STYLES = ["background", "underline", "outline", "background-underline"];
+var DEFAULT_LAST_LINK_COLOR = "#fff3a3";
+var LAST_LINK_CLASS = "clickedit-last-link";
+var WHITE = [255, 255, 255];
+var BLACK = [0, 0, 0];
+var DARK = [30, 30, 30];
+function normalizeColor(value) {
+  return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : DEFAULT_LAST_LINK_COLOR;
+}
+function normalizeStyle(value) {
+  return LAST_LINK_STYLES.includes(value) ? value : "background";
+}
+var parse = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+var mix = (a, b, ratio) => a.map((v, i) => Math.round(v + (b[i] - v) * ratio));
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return r * 0.2126 + g * 0.7152 + b * 0.0722;
+}
+var contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+function background(color, base, readable) {
+  let alpha = 1;
+  while (alpha > 0.1 && !readable(luminance(mix(base, color, alpha)))) alpha -= 0.05;
+  return `rgba(${color.join(", ")}, ${alpha.toFixed(2)})`;
+}
+function lineColor(color, base, toward) {
+  let c = color;
+  for (let r = 0.05; r <= 1 && contrast(c, base) < 3; r += 0.05) c = mix(color, toward, r);
+  return `rgb(${c.join(", ")})`;
+}
+function highlightVars(hex) {
+  const color = parse(normalizeColor(hex));
+  return {
+    "--clickedit-link-bg-light": background(color, WHITE, (l) => l >= 0.75),
+    "--clickedit-link-bg-dark": background(color, DARK, (l) => l <= 0.055),
+    "--clickedit-link-line-light": lineColor(color, WHITE, BLACK),
+    "--clickedit-link-line-dark": lineColor(color, DARK, WHITE)
+  };
+}
+function highlightClasses(style) {
+  return [LAST_LINK_CLASS, ...style.split("-").map((part) => `${LAST_LINK_CLASS}-${part}`)];
+}
+
+// src/last-link.ts
+var DEFAULT_LAST_LINK_SETTINGS = {
+  highlightLastLink: true,
+  lastLinkInternal: true,
+  lastLinkExternal: true,
+  lastLinkAttachment: true,
+  lastLinkPersist: true,
+  lastLinkColor: DEFAULT_LAST_LINK_COLOR,
+  lastLinkStyle: "background"
+};
+var MAX_RECORDS = 2e3;
+var MISSING_GRACE = 30 * 24 * 60 * 60 * 1e3;
+var SYNC_DELAY = 500;
+var SAVE_DELAY = 1e3;
+var CACHE_SIZE = 16;
+var READING_LINK = "a.internal-link, a.external-link";
+var EDITOR_LINK = `.cm-hmd-internal-link, .cm-link, .cm-url, ${READING_LINK}`;
+var NOT_OWN_LINK = ".internal-embed, .markdown-embed, .metadata-container, .frontmatter-container, .footnote-backref";
+var NOTE_EXTENSIONS = ["md", "canvas", "base"];
+var ATTACHMENT_EXTENSION = /\.(pdf|docx?|docm|xlsx?|xlsm|pptx?|pptm|csv|txt|rtf|zip|7z|png|jpe?g|gif|bmp|svg|webp|avif|heic|mp3|wav|m4a|ogg|flac|3gp|mp4|webm|ogv|mov|mkv|dwg|dxf|epub)$/i;
+var isRecord = (v) => {
+  const r = v;
+  return !!r && typeof r === "object" && [r.raw, r.before, r.after].every((s) => typeof s === "string") && [r.nth, r.same, r.index, r.total, r.time].every((n) => Number.isFinite(n));
+};
+var LastLinkHighlighter = class {
+  /**
+   * @param save 記録を保存する処理
+   */
+  constructor(app, getSettings, save) {
+    this.app = app;
+    this.getSettings = getSettings;
+    this.save = save;
+    this.records = /* @__PURE__ */ new Map();
+    this.parsed = /* @__PURE__ */ new Map();
+    this.sections = /* @__PURE__ */ new Map();
+    /** エディタの要素と、その強調表示 */
+    this.editors = /* @__PURE__ */ new Map();
+    this.saveTimer = null;
+    this.active = false;
+  }
+  attach(plugin) {
+    this.active = true;
+    plugin.registerEditorExtension(editorExtension(this));
+    const { vault, workspace, metadataCache } = this.app;
+    plugin.registerEvent(metadataCache.on("changed", (file, data) => this.onModified(file.path, data)));
+    plugin.registerEvent(vault.on("rename", (file, oldPath) => this.onRename(file, oldPath)));
+    plugin.registerEvent(vault.on("delete", (file) => this.onDelete(file)));
+    plugin.registerEvent(
+      workspace.on("active-leaf-change", (leaf) => {
+        var _a;
+        const file = (_a = leaf == null ? void 0 : leaf.view) == null ? void 0 : _a.file;
+        if (file) this.refresh(file.path);
+      })
+    );
+    plugin.registerEvent(workspace.on("quit", (tasks) => tasks.add(() => this.flush())));
+    workspace.onLayoutReady(() => this.active && this.removeMissing());
+    plugin.register(() => {
+      void this.flush();
+      this.active = false;
+      for (const section of this.sections.values()) section.clear();
+      this.sections.clear();
+      this.parsed.clear();
+    });
+  }
+  // ------------------------------------------------------------------
+  // 記録
+  // ------------------------------------------------------------------
+  /** 保存データから記録を読み込む。merge の場合は、同じノートについて新しい方を残す */
+  load(data, merge = false) {
+    if (!merge) this.records.clear();
+    if (data && typeof data === "object" && this.getSettings().lastLinkPersist) {
+      for (const [path, rec] of Object.entries(data)) {
+        if (!isRecord(rec)) continue;
+        const current = this.records.get(path);
+        if (!current || current.time < rec.time) this.records.set(path, rec);
+      }
+    }
+    if (merge) this.refresh();
+  }
+  /** 保存する記録。保持しない設定の場合は undefined */
+  serialize() {
+    if (!this.getSettings().lastLinkPersist) return void 0;
+    if (this.records.size > MAX_RECORDS) {
+      const old = [...this.records].sort((a, b) => a[1].time - b[1].time).slice(0, this.records.size - MAX_RECORDS);
+      for (const [path] of old) this.records.delete(path);
+    }
+    return Object.fromEntries(this.records);
+  }
+  hasRecord(path) {
+    return this.records.has(path);
+  }
+  get recordCount() {
+    return this.records.size;
+  }
+  /** 記録を消す。path を省略するとすべてのノートが対象 */
+  async clear(path) {
+    if (path === void 0) this.records.clear();
+    else this.records.delete(path);
+    this.refresh(path);
+    this.requestSave();
+    await this.flush();
+  }
+  /** 保留中の保存をすぐに行う */
+  async flush() {
+    for (const editor of this.editors.values()) editor.sync();
+    if (this.saveTimer === null) return;
+    window.clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    await this.runSave();
+  }
+  async runSave() {
+    try {
+      await this.save();
+    } catch (e) {
+      console.error("ClickEdit: failed to save the last clicked links", e);
+    }
+  }
+  requestSave() {
+    if (this.saveTimer !== null) return;
+    this.saveTimer = window.setTimeout(() => {
+      this.saveTimer = null;
+      void this.runSave();
+    }, SAVE_DELAY);
+  }
+  remember(path, text, links, link) {
+    if (!this.isTarget(path, link)) return;
+    this.records.set(path, createRecord(text, links, link, Date.now()));
+    this.refresh(path);
+    if (this.getSettings().lastLinkPersist) this.requestSave();
+  }
+  /** 編集で位置や表記が変わったリンクの記録を更新する */
+  follow(path, text, links, link) {
+    const rec = this.records.get(path);
+    if (!rec) return;
+    const next = createRecord(text, links, link, rec.time);
+    if (sameRecord(rec, next)) return;
+    next.time = Date.now();
+    this.records.set(path, next);
+    if (this.getSettings().lastLinkPersist) this.requestSave();
+  }
+  onModified(path, data) {
+    if (!this.active || !this.records.has(path)) return;
+    for (const editor of this.editors.values()) if (editor.path === path) editor.sync();
+    const { text, links } = this.parse(path, data);
+    const link = resolveRecord(text, links, this.records.get(path));
+    if (link) this.follow(path, text, links, link);
+    this.refreshReading(path);
+  }
+  onRename(file, oldPath) {
+    this.parsed.delete(oldPath);
+    let moved = false;
+    for (const [path, rec] of [...this.records]) {
+      if (path !== oldPath && !path.startsWith(`${oldPath}/`)) continue;
+      this.records.delete(path);
+      this.records.set(file.path + path.slice(oldPath.length), rec);
+      moved = true;
+    }
+    for (const section of this.sections.values()) section.rename(oldPath, file.path);
+    if (!moved) return;
+    this.requestSave();
+    this.refresh();
+  }
+  onDelete(file) {
+    this.parsed.delete(file.path);
+    let removed = false;
+    for (const path of [...this.records.keys()]) {
+      if (path === file.path || path.startsWith(`${file.path}/`)) removed = this.records.delete(path) || removed;
+    }
+    if (removed) this.requestSave();
+  }
+  /** Obsidian の終了中に削除されたノートの記録を整理する */
+  removeMissing() {
+    let removed = false;
+    for (const [path, rec] of [...this.records]) {
+      if (Date.now() - rec.time < MISSING_GRACE || this.app.vault.getAbstractFileByPath(path)) continue;
+      removed = this.records.delete(path) || removed;
+    }
+    if (removed) this.requestSave();
+  }
+  // ------------------------------------------------------------------
+  // リンクの判定
+  // ------------------------------------------------------------------
+  isTarget(path, link) {
+    const s = this.getSettings();
+    if (!this.active || !s.highlightLastLink) return false;
+    if (link.web) return s.lastLinkExternal;
+    return this.isAttachment(path, link) ? s.lastLinkAttachment : s.lastLinkInternal;
+  }
+  isAttachment(path, link) {
+    var _a;
+    const target = ((_a = targetKey(link.target, false)) != null ? _a : "").replace(/^note:/, "");
+    const linkpath = (0, import_obsidian4.getLinkpath)(target);
+    if (!linkpath) return false;
+    const file = this.app.metadataCache.getFirstLinkpathDest(linkpath, path);
+    return file ? !NOTE_EXTENSIONS.includes(file.extension.toLowerCase()) : ATTACHMENT_EXTENSION.test(linkpath);
+  }
+  parse(path, source) {
+    const text = normalizeNewlines(source);
+    const cached = this.parsed.get(path);
+    if (cached && cached.text === text) return cached;
+    const entry = { text, links: parseLinks(text) };
+    this.parsed.delete(path);
+    this.parsed.set(path, entry);
+    if (this.parsed.size > CACHE_SIZE) this.parsed.delete(this.parsed.keys().next().value);
+    return entry;
+  }
+  /** 強調表示するリンク。記録がない・対象外の場合は null */
+  linkToShow(path, source) {
+    const rec = this.active && this.getSettings().highlightLastLink ? this.records.get(path) : void 0;
+    if (!rec) return null;
+    const { text, links } = this.parse(path, source);
+    const link = resolveRecord(text, links, rec);
+    return link && this.isTarget(path, link) ? link : null;
+  }
+  /** 描画された a 要素と、行範囲内の Markdown 上のリンクとの対応 */
+  pairs(root, links, lineStart, lineEnd) {
+    const anchors = ownAnchors(root);
+    const paired = pairRendered(
+      anchors.map((a) => {
+        var _a;
+        return { ...anchorTarget(a), label: (_a = a.textContent) != null ? _a : "" };
+      }),
+      links.filter((l) => l.line >= lineStart && l.line <= lineEnd)
+    );
+    const map = /* @__PURE__ */ new Map();
+    anchors.forEach((a, i) => {
+      const link = paired[i];
+      if (link) map.set(a, link);
+    });
+    return map;
+  }
+  // ------------------------------------------------------------------
+  // クリック
+  // ------------------------------------------------------------------
+  /** マウスを押した時点のエディタの状態を控える（クリック後はカーソルが動いてしまうため） */
+  handleMouseDown(evt) {
+    var _a;
+    if (!this.getSettings().highlightLastLink) return;
+    (_a = this.editorOf(evt.target)) == null ? void 0 : _a.noteSelection();
+  }
+  /**
+   * リンクのクリック（左・中ボタン）を記録する。Obsidian がリンク先へ移動する前に呼ぶ必要がある。
+   * イベントには手を加えない。
+   */
+  handleClick(evt) {
+    if (!this.active || !this.getSettings().highlightLastLink) return;
+    if (evt.type === "auxclick" ? evt.button !== 1 : evt.button !== 0) return;
+    const target = evt.target;
+    if (!target || typeof target.closest !== "function") return;
+    const el = target.closest(EDITOR_LINK);
+    if (!el) return;
+    try {
+      if (el.matches(READING_LINK) && this.clickReading(el)) return;
+      const editor = this.editorOf(el);
+      const hit = editor == null ? void 0 : editor.linkAt(el, evt);
+      if ((editor == null ? void 0 : editor.path) && hit) this.remember(editor.path, hit.text, hit.links, hit.link);
+    } catch (e) {
+      console.warn("ClickEdit: failed to record the clicked link", e);
+    }
+  }
+  clickReading(anchor) {
+    for (let n = anchor; n; n = n.parentElement) {
+      const section = this.sections.get(n);
+      const hit = section == null ? void 0 : section.linkOf(anchor);
+      if (!section || !hit) continue;
+      this.remember(section.path, hit.text, hit.links, hit.link);
+      return true;
+    }
+    return false;
+  }
+  /** 要素を含むノート本文のエディタ。表のセルの編集中に作られる内側のエディタは飛ばす */
+  editorOf(el) {
+    var _a, _b;
+    if (!el || typeof el.closest !== "function") return null;
+    for (let dom = el.closest(".cm-editor"); dom; ) {
+      const editor = this.editors.get(dom);
+      if (editor && !editor.isNested()) return editor;
+      dom = (_b = (_a = dom.parentElement) == null ? void 0 : _a.closest(".cm-editor")) != null ? _b : null;
+    }
+    return null;
+  }
+  // ------------------------------------------------------------------
+  // 表示
+  // ------------------------------------------------------------------
+  /** 閲覧ビューのセクションを登録する。main.ts の MarkdownPostProcessor から呼ぶ */
+  processSection(el, ctx) {
+    if (!this.active || !el.querySelector(READING_LINK)) return;
+    ctx.addChild(new ReadingSection(el, ctx, this, this.sections));
+  }
+  /** 表示を更新する。path を省略するとすべてのノートが対象 */
+  refresh(path) {
+    this.refreshReading(path);
+    for (const editor of this.editors.values()) if (path === void 0 || editor.path === path) editor.requestRefresh();
+  }
+  refreshReading(path) {
+    for (const section of this.sections.values()) if (path === void 0 || section.path === path) section.refresh();
+  }
+  mark(el) {
+    const s = this.getSettings();
+    el.classList.add(...highlightClasses(s.lastLinkStyle));
+    for (const [name, value] of Object.entries(highlightVars(s.lastLinkColor))) el.style.setProperty(name, value);
+  }
+  decoration() {
+    const s = this.getSettings();
+    const style = Object.entries(highlightVars(s.lastLinkColor)).map(([name, value]) => `${name}: ${value}`).join("; ");
+    return import_view.Decoration.mark({ class: highlightClasses(s.lastLinkStyle).join(" "), attributes: { style } });
+  }
+};
+function unmark(el) {
+  for (const style of LAST_LINK_STYLES) el.classList.remove(...highlightClasses(style));
+  for (const name of Object.keys(highlightVars(DEFAULT_LAST_LINK_COLOR))) el.style.removeProperty(name);
+  if (!el.getAttribute("style")) el.removeAttribute("style");
+}
+function ownAnchors(root) {
+  return Array.from(root.querySelectorAll(READING_LINK)).filter((a) => {
+    const other = a.closest(NOT_OWN_LINK);
+    return !other || other === root || !root.contains(other);
+  });
+}
+function anchorTarget(a) {
+  return {
+    target: a.getAttribute("data-href") || a.getAttribute("href") || "",
+    web: a.classList.contains("external-link")
+  };
+}
+var ReadingSection = class extends import_obsidian4.MarkdownRenderChild {
+  constructor(el, ctx, owner, registry) {
+    super(el);
+    this.ctx = ctx;
+    this.owner = owner;
+    this.registry = registry;
+    this.marked = null;
+    this.path = ctx.sourcePath;
+  }
+  onload() {
+    this.registry.set(this.containerEl, this);
+    this.refresh();
+  }
+  onunload() {
+    this.clear();
+    if (this.registry.get(this.containerEl) === this) this.registry.delete(this.containerEl);
+  }
+  rename(oldPath, newPath) {
+    if (this.path === oldPath || this.path.startsWith(`${oldPath}/`)) this.path = newPath + this.path.slice(oldPath.length);
+  }
+  clear() {
+    if (this.marked) unmark(this.marked);
+    this.marked = null;
+  }
+  linkOf(anchor) {
+    const info = this.ctx.getSectionInfo(this.containerEl);
+    if (!info) return null;
+    const { text, links } = this.owner.parse(this.path, info.text);
+    const link = this.owner.pairs(this.containerEl, links, info.lineStart, info.lineEnd).get(anchor);
+    return link ? { text, links, link } : null;
+  }
+  refresh() {
+    this.clear();
+    if (!this.owner.hasRecord(this.path)) return;
+    const info = this.ctx.getSectionInfo(this.containerEl);
+    if (!info) return;
+    const link = this.owner.linkToShow(this.path, info.text);
+    if (!link || link.line < info.lineStart || link.line > info.lineEnd) return;
+    const { links } = this.owner.parse(this.path, info.text);
+    for (const [anchor, paired] of this.owner.pairs(this.containerEl, links, info.lineStart, info.lineEnd)) {
+      if (paired !== link) continue;
+      this.owner.mark(anchor);
+      this.marked = anchor;
+      return;
+    }
+  }
+};
+var refreshEffect = import_state.StateEffect.define();
+function editorExtension(owner) {
+  var _a;
+  const plugin = import_view.ViewPlugin.define((view) => new LiveEditor(view, owner));
+  const decorations = (view) => {
+    var _a2, _b;
+    return (_b = (_a2 = view.plugin(plugin)) == null ? void 0 : _a2.decorations) != null ? _b : import_view.Decoration.none;
+  };
+  return [plugin, ((_a = import_view.EditorView.outerDecorations) != null ? _a : import_view.EditorView.decorations).of(decorations)];
+}
+var LiveEditor = class {
+  constructor(view, owner) {
+    this.view = view;
+    this.owner = owner;
+    this.decorations = import_view.Decoration.none;
+    this.path = null;
+    /** 強調表示するリンクの現在の範囲 */
+    this.range = null;
+    /** 範囲を変更に合わせて動かした後、まだ記録に反映していない */
+    this.dirty = false;
+    this.syncTimer = null;
+    this.refreshTimer = null;
+    this.destroyed = false;
+    /** マウスを押した時点のカーソル・選択範囲。フォーカスがなかった場合は空 */
+    this.pressed = [];
+    /** 表・コールアウトとして描画されたリンク（Decoration が効かないため直接クラスを付ける） */
+    this.widgetLink = null;
+    this.widgetObserver = null;
+    this.widgetTimer = null;
+    owner.editors.set(view.dom, this);
+    this.resolve();
+    this.requestRefresh();
+  }
+  destroy() {
+    this.sync();
+    this.destroyed = true;
+    if (this.syncTimer !== null) window.clearTimeout(this.syncTimer);
+    if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+    this.watchWidgets(false);
+    if (this.owner.editors.get(this.view.dom) === this) this.owner.editors.delete(this.view.dom);
+  }
+  /** 表のセルなど、本文のエディタの中に作られたエディタか */
+  isNested() {
+    var _a;
+    return !!((_a = this.view.dom.parentElement) == null ? void 0 : _a.closest(".cm-editor"));
+  }
+  currentPath() {
+    var _a, _b, _c;
+    return (_c = (_b = (_a = this.view.state.field(import_obsidian4.editorInfoField, false)) == null ? void 0 : _a.file) == null ? void 0 : _b.path) != null ? _c : null;
+  }
+  update(update) {
+    const forced = update.transactions.some((tr) => tr.effects.some((e) => e.is(refreshEffect)));
+    if (forced || this.currentPath() !== this.path || update.docChanged && isReplaced(update)) {
+      this.resolve();
+      return;
+    }
+    if (update.docChanged) {
+      if (this.range) {
+        const from = update.changes.mapPos(this.range.from, 1);
+        const to = update.changes.mapPos(this.range.to, -1);
+        this.range = to > from ? { from, to } : null;
+        this.dirty = true;
+        this.decorations = this.decorations.map(update.changes);
+      }
+      if (this.path && this.owner.hasRecord(this.path)) this.scheduleSync();
+    }
+  }
+  /** 記録をもとに、強調表示する範囲を求め直す（update の中から呼ばれるため、DOM は変更しない） */
+  resolve() {
+    this.path = this.isNested() ? null : this.currentPath();
+    this.dirty = false;
+    const link = this.path ? this.owner.linkToShow(this.path, docText(this.view, this.owner.hasRecord(this.path))) : null;
+    this.range = link && { from: link.from, to: link.to };
+    this.decorations = this.range ? import_view.Decoration.set(this.owner.decoration().range(this.range.from, this.range.to)) : import_view.Decoration.none;
+  }
+  /** 次のタイミングで表示を更新する。クリックやエディタの更新の処理中には行わない */
+  requestRefresh() {
+    if (this.refreshTimer !== null) return;
+    this.refreshTimer = window.setTimeout(() => {
+      this.refreshTimer = null;
+      if (this.destroyed) return;
+      if (this.view.composing) return this.requestRefreshLater();
+      this.sync();
+      const path = this.isNested() ? null : this.currentPath();
+      if (path === this.path && !this.range && !this.widgetLink && !(path && this.owner.hasRecord(path))) return;
+      this.view.dispatch({ effects: refreshEffect.of(null) });
+      this.refreshWidgets();
+    }, 0);
+  }
+  requestRefreshLater() {
+    this.refreshTimer = window.setTimeout(() => {
+      this.refreshTimer = null;
+      this.requestRefresh();
+    }, SYNC_DELAY);
+  }
+  scheduleSync() {
+    if (this.syncTimer !== null) window.clearTimeout(this.syncTimer);
+    this.syncTimer = window.setTimeout(() => {
+      this.syncTimer = null;
+      this.requestRefresh();
+    }, SYNC_DELAY);
+  }
+  /** 編集で動いた範囲にあるリンクを、記録に反映する */
+  sync() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const { path, range } = this;
+    if (!path || !range || path !== this.currentPath()) return;
+    const { text, links } = this.owner.parse(path, this.view.state.doc.toString());
+    const link = links.find((l) => l.from < range.to && l.to > range.from);
+    if (link) this.owner.follow(path, text, links, link);
+  }
+  // ---- クリック ----
+  noteSelection() {
+    this.pressed = this.view.hasFocus ? this.view.state.selection.ranges.map(({ from, to }) => ({ from, to })) : [];
+  }
+  /** クリックした要素に対応するリンク。リンクを開く操作でない場合（文字の編集のためのクリック）は null */
+  linkAt(el, evt) {
+    const path = this.currentPath();
+    if (!path || !this.view.contentDOM.contains(el) || el.closest(NOT_OWN_LINK)) return null;
+    const { text, links } = this.owner.parse(path, this.view.state.doc.toString());
+    const widget = el.matches(READING_LINK) ? el.closest(".cm-embed-block") : null;
+    let link;
+    if (widget) {
+      link = this.widgetPairs(widget, links).get(el);
+    } else {
+      const pos = this.view.posAtDOM(el);
+      link = links.find((l) => l.from <= pos && pos < l.to);
+      const opens = evt.type === "auxclick" || evt.ctrlKey || evt.metaKey;
+      if (link && !opens) {
+        const { from, to } = link;
+        if (!this.view.state.field(import_obsidian4.editorLivePreviewField, false)) return null;
+        if (this.pressed.some((r) => r.from <= to && r.to >= from)) return null;
+      }
+    }
+    return link ? { text, links, link } : null;
+  }
+  // ---- ライブプレビューの表・コールアウト ----
+  widgetPairs(widget, links) {
+    const { doc } = this.view.state;
+    const first = doc.lineAt(this.view.posAtDOM(widget)).number;
+    const quote = /^\s*>/.test(doc.line(first).text);
+    let last = first;
+    while (last < doc.lines && (quote ? /^\s*>/ : /\S/).test(doc.line(last + 1).text)) last++;
+    return this.owner.pairs(widget, links, first - 1, last - 1);
+  }
+  /** 記録したリンクが描画済みの表・コールアウトの中にある場合に、その a 要素を強調する */
+  refreshWidgets() {
+    const { path, range } = this;
+    const { doc } = this.view.state;
+    const candidate = !!path && !!range && range.to <= doc.length && /^\s*>|\|/.test(doc.lineAt(range.from).text);
+    this.watchWidgets(candidate);
+    if (!candidate || !path || !range) return;
+    const { links } = this.owner.parse(path, doc.toString());
+    for (const widget of Array.from(this.view.contentDOM.querySelectorAll(".cm-embed-block"))) {
+      if (!widget.querySelector(READING_LINK)) continue;
+      for (const [anchor, link] of this.widgetPairs(widget, links)) {
+        if (link.from !== range.from) continue;
+        if (this.widgetLink && this.widgetLink !== anchor) unmark(this.widgetLink);
+        if (this.widgetLink === anchor) unmark(anchor);
+        this.widgetLink = anchor;
+        this.owner.mark(anchor);
+        return;
+      }
+    }
+    if (this.widgetLink) unmark(this.widgetLink);
+    this.widgetLink = null;
+  }
+  watchWidgets(on) {
+    var _a;
+    if (on && !this.widgetObserver) {
+      this.widgetObserver = new MutationObserver(() => {
+        var _a2;
+        if (((_a2 = this.widgetLink) == null ? void 0 : _a2.isConnected) || this.widgetTimer !== null) return;
+        this.widgetTimer = window.setTimeout(() => {
+          this.widgetTimer = null;
+          if (!this.destroyed) this.refreshWidgets();
+        }, 50);
+      });
+      this.widgetObserver.observe(this.view.contentDOM, { childList: true, subtree: true });
+    } else if (!on) {
+      (_a = this.widgetObserver) == null ? void 0 : _a.disconnect();
+      this.widgetObserver = null;
+      if (this.widgetLink) unmark(this.widgetLink);
+      this.widgetLink = null;
+    }
+  }
+};
+function docText(view, needed) {
+  return needed ? view.state.doc.toString() : "";
+}
+function isReplaced(update) {
+  let replaced = false;
+  update.changes.iterChanges((from, to) => {
+    if (from === 0 && to === update.startState.doc.length) replaced = true;
+  });
+  return replaced;
+}
+
+// src/recent-tab.ts
+var import_obsidian5 = require("obsidian");
 var TAB_HISTORY_MIN = 1;
 var TAB_HISTORY_MAX = 100;
 var TAB_HISTORY_DEFAULT = 30;
@@ -1078,7 +1960,7 @@ var RecentTabSwitcher = class {
     });
   }
   watchDetach(plugin) {
-    const proto = import_obsidian4.WorkspaceLeaf.prototype;
+    const proto = import_obsidian5.WorkspaceLeaf.prototype;
     const original = proto.detach;
     let enabled = true;
     const switcher = this;
@@ -1137,7 +2019,7 @@ var RecentTabSwitcher = class {
     return leaf && this.isInSidebar(leaf) ? workspace.getMostRecentLeaf(workspace.rootSplit) : leaf;
   }
   closeAndReturn(leaf) {
-    if (!import_obsidian4.Platform.isPhone && leaf.getViewState().pinned) {
+    if (!import_obsidian5.Platform.isPhone && leaf.getViewState().pinned) {
       leaf.setPinned(false);
       return;
     }
@@ -1168,9 +2050,10 @@ var DEFAULT_SETTINGS = {
   openFileExtensions: defaultExtensionMap(),
   returnToRecentTab: true,
   tabHistoryLimit: TAB_HISTORY_DEFAULT,
-  ...DEFAULT_FOLD_SETTINGS
+  ...DEFAULT_FOLD_SETTINGS,
+  ...DEFAULT_LAST_LINK_SETTINGS
 };
-var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
+var ClickEditSettingTab = class extends import_obsidian6.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -1180,7 +2063,7 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
     const s = t();
     const settings = this.plugin.settings;
     containerEl.empty();
-    const toggle = (name, desc, key) => new import_obsidian5.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian6.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await this.plugin.saveSettings();
@@ -1189,13 +2072,13 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
     toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
     toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
     toggle(s.escapeName, s.escapeDesc, "escapeToReading");
-    new import_obsidian5.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+    new import_obsidian6.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
       (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
         settings.editMode = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+    new import_obsidian6.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
       (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
         settings.cursorPosition = v;
         await this.plugin.saveSettings();
@@ -1206,22 +2089,23 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
-    new import_obsidian5.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+    new import_obsidian6.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
       ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
         settings.pinnedMenuItems = v;
         await this.plugin.saveSettings();
       });
       ta.inputEl.rows = 3;
     });
-    new import_obsidian5.Setting(containerEl).setName(s.tabSection).setHeading();
+    this.displayLinkSection(containerEl);
+    new import_obsidian6.Setting(containerEl).setName(s.tabSection).setHeading();
     toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
-    new import_obsidian5.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
+    new import_obsidian6.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
       (sl) => sl.setLimits(TAB_HISTORY_MIN, TAB_HISTORY_MAX, 1).setValue(settings.tabHistoryLimit).setDynamicTooltip().onChange(async (v) => {
         settings.tabHistoryLimit = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName(s.foldSectionName).setHeading();
+    new import_obsidian6.Setting(containerEl).setName(s.foldSectionName).setHeading();
     toggle(s.foldEnabledName, s.foldEnabledDesc, "foldEnabled");
     toggle(s.foldFilesName, s.foldFilesDesc, "foldFileExplorer");
     toggle(s.foldTagsName, s.foldTagsDesc, "foldTags");
@@ -1231,13 +2115,13 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
     toggle(s.foldListsName, s.foldListsDesc, "foldLists");
     toggle(s.foldMenuName, s.foldMenuDesc, "foldMenu");
     toggle(s.foldStartupName, s.foldStartupDesc, "foldOnStartup");
-    new import_obsidian5.Setting(containerEl).setName(s.foldStartupLevelName).setDesc(s.foldStartupLevelDesc).addSlider(
+    new import_obsidian6.Setting(containerEl).setName(s.foldStartupLevelName).setDesc(s.foldStartupLevelDesc).addSlider(
       (sl) => sl.setLimits(0, FOLD_LEVEL_MAX, 1).setValue(settings.foldStartupLevel).setDynamicTooltip().onChange(async (v) => {
         settings.foldStartupLevel = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName(s.foldExcludedName).setDesc(s.foldExcludedDesc).addTextArea((ta) => {
+    new import_obsidian6.Setting(containerEl).setName(s.foldExcludedName).setDesc(s.foldExcludedDesc).addTextArea((ta) => {
       ta.setPlaceholder("attachments").setValue(settings.foldExcludedFolders).onChange(async (v) => {
         settings.foldExcludedFolders = v;
         await this.plugin.saveSettings();
@@ -1246,22 +2130,91 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
     });
     this.displayFileSection(containerEl);
   }
+  /** 「リンク操作」セクション */
+  displayLinkSection(containerEl) {
+    const s = t();
+    const { settings, lastLink } = this.plugin;
+    const apply = async () => {
+      lastLink.refresh();
+      await this.plugin.saveSettings();
+    };
+    const toggle = (name, desc, key) => new import_obsidian6.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+      (tg) => tg.setValue(settings[key]).onChange(async (v) => {
+        settings[key] = v;
+        await apply();
+      })
+    );
+    new import_obsidian6.Setting(containerEl).setName(s.linkSection).setHeading();
+    toggle(s.lastLinkName, s.lastLinkDesc, "highlightLastLink");
+    toggle(s.lastLinkInternalName, s.lastLinkInternalDesc, "lastLinkInternal");
+    toggle(s.lastLinkExternalName, s.lastLinkExternalDesc, "lastLinkExternal");
+    toggle(s.lastLinkAttachmentName, s.lastLinkAttachmentDesc, "lastLinkAttachment");
+    toggle(s.lastLinkPersistName, s.lastLinkPersistDesc, "lastLinkPersist");
+    let picker;
+    new import_obsidian6.Setting(containerEl).setName(s.lastLinkColorName).setDesc(s.lastLinkColorDesc).addColorPicker((cp) => {
+      picker = cp.setValue(settings.lastLinkColor).onChange(async (v) => {
+        settings.lastLinkColor = v;
+        await apply();
+      });
+    }).addExtraButton(
+      (btn) => btn.setIcon("rotate-ccw").setTooltip(s.lastLinkColorReset).onClick(async () => {
+        settings.lastLinkColor = DEFAULT_LAST_LINK_COLOR;
+        picker.setValue(DEFAULT_LAST_LINK_COLOR);
+        await apply();
+      })
+    );
+    new import_obsidian6.Setting(containerEl).setName(s.lastLinkStyleName).setDesc(s.lastLinkStyleDesc).addDropdown(
+      (dd) => dd.addOption("background", s.lastLinkStyleBackground).addOption("underline", s.lastLinkStyleUnderline).addOption("outline", s.lastLinkStyleOutline).addOption("background-underline", s.lastLinkStyleBoth).setValue(settings.lastLinkStyle).onChange(async (v) => {
+        settings.lastLinkStyle = v;
+        await apply();
+      })
+    );
+    new import_obsidian6.Setting(containerEl).setName(s.lastLinkClearName).setDesc(s.lastLinkClearDesc).addButton(
+      (btn) => btn.setButtonText(s.lastLinkClearButton).onClick(async () => {
+        const file = this.app.workspace.getActiveFile();
+        if (!file || !lastLink.hasRecord(file.path)) {
+          new import_obsidian6.Notice(s.lastLinkClearNone);
+          return;
+        }
+        await lastLink.clear(file.path);
+        new import_obsidian6.Notice(s.lastLinkCleared.replace("{file}", () => file.basename));
+      })
+    );
+    new import_obsidian6.Setting(containerEl).setName(s.lastLinkClearAllName).setDesc(s.lastLinkClearAllDesc).addButton(
+      (btn) => btn.setButtonText(s.lastLinkClearAllButton).setWarning().onClick(() => {
+        if (!lastLink.recordCount) {
+          new import_obsidian6.Notice(s.lastLinkClearAllNone);
+          return;
+        }
+        new ConfirmModal(
+          this.app,
+          s.lastLinkClearAllName,
+          s.lastLinkClearAllConfirm.replace("{count}", String(lastLink.recordCount)),
+          s.lastLinkClearAllButton,
+          async () => {
+            await lastLink.clear();
+            new import_obsidian6.Notice(s.lastLinkClearedAll);
+          }
+        ).open();
+      })
+    );
+  }
   /** 「ファイル操作」セクション */
   displayFileSection(containerEl) {
     const s = t();
     const settings = this.plugin.settings;
-    const heading = new import_obsidian5.Setting(containerEl).setName(s.fileSection).setHeading();
-    if (!import_obsidian5.Platform.isDesktopApp) {
+    const heading = new import_obsidian6.Setting(containerEl).setName(s.fileSection).setHeading();
+    if (!import_obsidian6.Platform.isDesktopApp) {
       heading.setDesc(s.fileSectionMobile);
       return;
     }
-    new import_obsidian5.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
+    new import_obsidian6.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
       (tg) => tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
         settings.openFileOnDoubleClick = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian5.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
+    new import_obsidian6.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
       (tg) => tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
         settings.openAllNonMarkdown = v;
         renderList();
@@ -1273,8 +2226,8 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
       const { valid, invalid } = parseExtensions(input);
       const map = settings.openFileExtensions;
       const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
-      if (invalid.length) new import_obsidian5.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
-      else if (valid.length && !added.length) new import_obsidian5.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+      if (invalid.length) new import_obsidian6.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+      else if (valid.length && !added.length) new import_obsidian6.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
       if (!added.length) return;
       for (const ext of added) map[ext] = true;
       input = "";
@@ -1282,9 +2235,9 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
       details.open = true;
       renderList();
       await this.plugin.saveSettings();
-      new import_obsidian5.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+      new import_obsidian6.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
     };
-    const addSetting = new import_obsidian5.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
+    const addSetting = new import_obsidian6.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
       text.setPlaceholder("dwg, txt").onChange((v) => input = v);
       text.inputEl.addEventListener("keydown", (evt) => {
         if (evt.key === "Enter" && !evt.isComposing) void add();
@@ -1300,7 +2253,7 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
       list.empty();
       for (const ext of exts) {
         const covered = settings.openAllNonMarkdown && ext !== "md";
-        const row = new import_obsidian5.Setting(list).setName(`.${ext}`);
+        const row = new import_obsidian6.Setting(list).setName(`.${ext}`);
         if (covered) row.setDesc(s.extCovered);
         row.addToggle(
           (tg) => tg.setValue(covered || map[ext]).setDisabled(covered).onChange(async (v) => {
@@ -1317,6 +2270,28 @@ var ClickEditSettingTab = class extends import_obsidian5.PluginSettingTab {
       }
     };
     renderList();
+  }
+};
+var ConfirmModal = class extends import_obsidian6.Modal {
+  constructor(app, heading, message, action, onConfirm) {
+    super(app);
+    this.heading = heading;
+    this.message = message;
+    this.action = action;
+    this.onConfirm = onConfirm;
+  }
+  onOpen() {
+    this.titleEl.setText(this.heading);
+    this.contentEl.createEl("p", { text: this.message });
+    new import_obsidian6.Setting(this.contentEl).addButton((btn) => btn.setButtonText(t().cancel).onClick(() => this.close())).addButton(
+      (btn) => btn.setButtonText(this.action).setWarning().onClick(async () => {
+        this.close();
+        await this.onConfirm();
+      })
+    );
+  }
+  onClose() {
+    this.contentEl.empty();
   }
 };
 
@@ -1572,7 +2547,7 @@ function renderedText(root, node, offset) {
 }
 
 // src/adaptive-menu.ts
-var import_obsidian6 = require("obsidian");
+var import_obsidian7 = require("obsidian");
 
 // src/menu-order.ts
 function decideDirection(clickY, rect, tolerance = 4) {
@@ -1799,7 +2774,7 @@ var AdaptiveMenuOrder = class {
   onMouseDown(evt) {
     var _a;
     const target = asElement(evt.target);
-    if (!isRightClickPress(evt, import_obsidian6.Platform.isMacOS)) {
+    if (!isRightClickPress(evt, import_obsidian7.Platform.isMacOS)) {
       this.rightClick = null;
       return;
     }
@@ -1827,7 +2802,7 @@ var AdaptiveMenuOrder = class {
   }
   /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
   patch(name, after) {
-    const proto = import_obsidian6.Menu.prototype;
+    const proto = import_obsidian7.Menu.prototype;
     const original = proto[name];
     if (typeof original !== "function") return;
     const self = this;
@@ -1954,12 +2929,12 @@ function asElement(target) {
 }
 
 // src/escape.ts
-var import_state = require("@codemirror/state");
-var import_view = require("@codemirror/view");
+var import_state2 = require("@codemirror/state");
+var import_view2 = require("@codemirror/view");
 var POPUP_SELECTOR = ".suggestion-container, .modal-container, .menu";
 var CLOSABLE_SELECTOR = `${POPUP_SELECTOR}, .document-search-container`;
 function escapeExtension(onEscape) {
-  return import_state.Prec.lowest(import_view.keymap.of([{ key: "Escape", run: onEscape }]));
+  return import_state2.Prec.lowest(import_view2.keymap.of([{ key: "Escape", run: onEscape }]));
 }
 var EscapeGuard = class {
   constructor(doc) {
@@ -2027,8 +3002,9 @@ var INTERACTIVE_SELECTOR = [
   ".block-language-dataview",
   ".footnote-backref"
 ].join(",");
+var LINK_SELECTOR = "a.internal-link, a.external-link";
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian7.Plugin {
+var ClickEditPlugin = class extends import_obsidian8.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -2038,17 +3014,23 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
     this.sectionContexts = /* @__PURE__ */ new WeakMap();
     /** ウィンドウ（ポップアウトを含む）ごとの Esc の判定 */
     this.escapeGuards = /* @__PURE__ */ new WeakMap();
+    /** 連続したクリックの 1 回目がリンクだったか */
+    this.startedOnLink = false;
+    /** data.json への書き込みを順番に行うための待ち行列 */
+    this.saveQueue = Promise.resolve();
   }
   async onload() {
+    this.lastLink = new LastLinkHighlighter(this.app, () => this.settings, () => this.saveSettings());
     await this.loadSettings();
     this.addSettingTab(new ClickEditSettingTab(this.app, this));
     this.registerMarkdownPostProcessor((el, ctx) => {
       this.sectionContexts.set(el, ctx);
+      this.lastLink.processSection(el, ctx);
     });
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian7.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian8.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
@@ -2064,6 +3046,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
     ).attach(this);
     new FileOpener(this.app, () => this.settings).attach(this);
     new RecentTabSwitcher(this.app, () => this.settings).attach(this);
+    this.lastLink.attach(this);
     new FoldController(this.app, () => this.settings).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
@@ -2071,7 +3054,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian7.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian8.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -2079,16 +3062,32 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
   onunload() {
     this.clearPending();
   }
-  async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  /** 同期などで data.json が外部から変更されたときに、Obsidian が呼び出す */
+  async onExternalSettingsChange() {
+    await this.loadSettings(true);
+  }
+  /** @param merge リンクの記録を、読み込み済みのものと統合する */
+  async loadSettings(merge = false) {
+    var _a;
+    const { lastClickedLinks, ...saved } = (_a = await this.loadData()) != null ? _a : {};
+    Object.assign(this.settings, DEFAULT_SETTINGS, saved);
     this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
     this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
+    this.settings.lastLinkColor = normalizeColor(this.settings.lastLinkColor);
+    this.settings.lastLinkStyle = normalizeStyle(this.settings.lastLinkStyle);
+    this.lastLink.load(lastClickedLinks, merge);
   }
-  async saveSettings() {
-    await this.saveData(this.settings);
+  saveSettings() {
+    const write = () => this.saveData({ ...this.settings, lastClickedLinks: this.lastLink.serialize() });
+    const result = this.saveQueue.then(write);
+    this.saveQueue = result.catch(() => void 0);
+    return result;
   }
   registerDocument(doc) {
     this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
+    this.registerDomEvent(doc, "mousedown", (evt) => this.lastLink.handleMouseDown(evt), { capture: true });
+    this.registerDomEvent(doc, "click", (evt) => this.onLinkClick(evt), { capture: true });
+    this.registerDomEvent(doc, "auxclick", (evt) => this.lastLink.handleClick(evt), { capture: true });
     const guard = new EscapeGuard(doc);
     this.escapeGuards.set(doc, guard);
     this.register(() => guard.disconnect());
@@ -2098,9 +3097,18 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
   // ------------------------------------------------------------------
   // 閲覧モード → 編集モード
   // ------------------------------------------------------------------
+  onLinkClick(evt) {
+    if (evt.detail < 2) {
+      const target = evt.target;
+      this.startedOnLink = typeof (target == null ? void 0 : target.closest) === "function" && !!target.closest(LINK_SELECTOR);
+      if (this.startedOnLink) this.clearPending();
+    }
+    this.lastLink.handleClick(evt);
+  }
   onClick(evt) {
     var _a;
     if (evt.button !== 0 || evt.detail < 2) return;
+    if (this.startedOnLink && this.settings.ignoreInteractive) return;
     if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
     const s = this.settings;
     if (!s.doubleClickToEdit && !s.tripleClickForSource) return;
@@ -2141,7 +3149,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian7.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian8.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -2344,7 +3352,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
         const margin = Math.max(0, click.anchorY - this.scrollerOffset(view, cm) - cm.defaultLineHeight / 2);
         cm.dispatch({
           selection: { anchor: head },
-          effects: scroll ? import_view2.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
+          effects: scroll ? import_view3.EditorView.scrollIntoView(anchor, { y: "start", yMargin: margin }) : []
         });
         if (!cm.hasFocus) cm.focus();
         return;
@@ -2418,7 +3426,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
           if (h && (h.top < scroller.top || h.bottom > scroller.bottom)) {
             const { head } = positions(v);
             win.requestAnimationFrame(
-              () => v.dispatch({ effects: import_view2.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
+              () => v.dispatch({ effects: import_view3.EditorView.scrollIntoView(head, { y: "nearest", yMargin: 24 }) })
             );
             stop();
           }
@@ -2450,7 +3458,7 @@ var ClickEditPlugin = class extends import_obsidian7.Plugin {
   escapeToReading(target) {
     var _a, _b;
     if (!this.settings.escapeToReading) return false;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian7.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian8.MarkdownView);
     if (!view || view.getMode() !== "source") return false;
     if (!target || !view.contentEl.contains(target)) return false;
     if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return false;

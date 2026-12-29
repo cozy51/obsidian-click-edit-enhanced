@@ -9,6 +9,8 @@ import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
 import { EscapeGuard, escapeExtension } from "./escape";
 import { FileOpener, loadExtensionMap } from "./file-open";
 import { FoldController } from "./fold";
+import { LastLinkHighlighter } from "./last-link";
+import { normalizeColor, normalizeStyle } from "./last-link-style";
 import { normalizeHistoryLimit, RecentTabSwitcher } from "./recent-tab";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
@@ -58,6 +60,8 @@ const INTERACTIVE_SELECTOR = [
 	".footnote-backref",
 ].join(",");
 
+const LINK_SELECTOR = "a.internal-link, a.external-link";
+
 const CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
 
 export default class ClickEditPlugin extends Plugin {
@@ -69,14 +73,22 @@ export default class ClickEditPlugin extends Plugin {
 	private sectionContexts = new WeakMap<HTMLElement, MarkdownPostProcessorContext>();
 	/** ウィンドウ（ポップアウトを含む）ごとの Esc の判定 */
 	private escapeGuards = new WeakMap<Document, EscapeGuard>();
+	/** 連続したクリックの 1 回目がリンクだったか */
+	private startedOnLink = false;
+	/** 最後にクリックしたリンクの強調表示（独立したモジュール） */
+	lastLink!: LastLinkHighlighter;
+	/** data.json への書き込みを順番に行うための待ち行列 */
+	private saveQueue: Promise<void> = Promise.resolve();
 
 	async onload(): Promise<void> {
+		this.lastLink = new LastLinkHighlighter(this.app, () => this.settings, () => this.saveSettings());
 		await this.loadSettings();
 		this.addSettingTab(new ClickEditSettingTab(this.app, this));
 
 		// 閲覧モードの各セクションについて、公開 API getSectionInfo で行番号を取得できるよう記録する
 		this.registerMarkdownPostProcessor((el, ctx) => {
 			this.sectionContexts.set(el, ctx);
+			this.lastLink.processSection(el, ctx);
 		});
 
 		// プラグイン読み込み前に描画済みの閲覧モードは行情報が取れないため、描画し直す
@@ -104,6 +116,9 @@ export default class ClickEditPlugin extends Plugin {
 		// タブを閉じたとき、直前まで使用していたタブに戻る
 		new RecentTabSwitcher(this.app, () => this.settings).attach(this);
 
+		// ノートごとの、最後にクリックしたリンクの強調表示
+		this.lastLink.attach(this);
+
 		// パネル・フォルダ・ノート内の折りたたみと展開
 		new FoldController(this.app, () => this.settings).attach(this);
 
@@ -125,18 +140,39 @@ export default class ClickEditPlugin extends Plugin {
 		this.clearPending();
 	}
 
-	async loadSettings(): Promise<void> {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-		this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
-		this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
+	/** 同期などで data.json が外部から変更されたときに、Obsidian が呼び出す */
+	async onExternalSettingsChange(): Promise<void> {
+		await this.loadSettings(true);
 	}
 
-	async saveSettings(): Promise<void> {
-		await this.saveData(this.settings);
+	/** @param merge リンクの記録を、読み込み済みのものと統合する */
+	async loadSettings(merge = false): Promise<void> {
+		// リンクの記録は同じ data.json に保存するが、設定とは分けて扱う
+		const { lastClickedLinks, ...saved } = ((await this.loadData()) ?? {}) as Partial<ClickEditSettings> & {
+			lastClickedLinks?: unknown;
+		};
+		// 開いている設定画面が参照し続けられるよう、オブジェクト自体は差し替えない
+		Object.assign(this.settings, DEFAULT_SETTINGS, saved);
+		this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
+		this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
+		this.settings.lastLinkColor = normalizeColor(this.settings.lastLinkColor);
+		this.settings.lastLinkStyle = normalizeStyle(this.settings.lastLinkStyle);
+		this.lastLink.load(lastClickedLinks, merge);
+	}
+
+	saveSettings(): Promise<void> {
+		const write = () => this.saveData({ ...this.settings, lastClickedLinks: this.lastLink.serialize() });
+		const result = this.saveQueue.then(write);
+		this.saveQueue = result.catch(() => undefined);
+		return result;
 	}
 
 	private registerDocument(doc: Document): void {
 		this.registerDomEvent(doc, "click", (evt) => this.onClick(evt));
+		// リンクのクリックは、Obsidian がリンク先へ移動する前（キャプチャ段階）に調べる
+		this.registerDomEvent(doc, "mousedown", (evt) => this.lastLink.handleMouseDown(evt), { capture: true });
+		this.registerDomEvent(doc, "click", (evt) => this.onLinkClick(evt), { capture: true });
+		this.registerDomEvent(doc, "auxclick", (evt) => this.lastLink.handleClick(evt), { capture: true });
 
 		const guard = new EscapeGuard(doc);
 		this.escapeGuards.set(doc, guard);
@@ -149,8 +185,20 @@ export default class ClickEditPlugin extends Plugin {
 	// 閲覧モード → 編集モード
 	// ------------------------------------------------------------------
 
+	private onLinkClick(evt: MouseEvent): void {
+		if (evt.detail < 2) {
+			const target = evt.target as HTMLElement | null;
+			this.startedOnLink = typeof target?.closest === "function" && !!target.closest(LINK_SELECTOR);
+			// 直前のダブルクリックで保留中の編集開始を、リンク先のノートに対して行わない
+			if (this.startedOnLink) this.clearPending();
+		}
+		this.lastLink.handleClick(evt);
+	}
+
 	private onClick(evt: MouseEvent): void {
 		if (evt.button !== 0 || evt.detail < 2) return;
+		// リンクをダブルクリックすると、2 回目のクリックは移動先のノートに当たる。そこで編集を開始しない
+		if (this.startedOnLink && this.settings.ignoreInteractive) return;
 		if (evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey) return;
 
 		const s = this.settings;
