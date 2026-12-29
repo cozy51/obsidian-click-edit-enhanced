@@ -2225,7 +2225,12 @@ function guardTransaction(tr) {
   tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
     const insert = inserted.toString();
     const caret = ranges.find((r) => r.empty && from <= r.head && r.head <= to);
-    const edit = guardEdit(state, from, to, insert, caret ? caret.head : null, tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"));
+    let same = 0;
+    if (caret && insert.includes("\n")) {
+      const old = state.sliceDoc(from, to);
+      while (same < old.length && old[same] === insert[same]) same++;
+    }
+    const edit = guardEdit(state, from + same, to, insert.slice(same), caret ? caret.head : null, tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"));
     if (edit) guarded = true;
     edits.push(edit != null ? edit : { changes: [{ from, to, insert }], at: from, offset: insert.length });
   }, true);
