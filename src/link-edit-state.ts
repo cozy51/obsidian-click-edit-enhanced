@@ -239,7 +239,13 @@ function guardTransaction(tr: Transaction): TransactionSpec | null {
 	tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
 		const insert = inserted.toString();
 		const caret = ranges.find((r) => r.empty && from <= r.head && r.head <= to);
-		const edit = guardEdit(state, from, to, insert, caret ? caret.head : null, tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"));
+		// リストや引用での Enter は、直前の 1 文字を「同じ文字 + 改行 + 行頭の記号」に置き換える編集になる。変わらない文字は除いて扱う
+		let same = 0;
+		if (caret && insert.includes("\n")) {
+			const old = state.sliceDoc(from, to);
+			while (same < old.length && old[same] === insert[same]) same++;
+		}
+		const edit = guardEdit(state, from + same, to, insert.slice(same), caret ? caret.head : null, tr.isUserEvent("input.type") || tr.isUserEvent("input.paste"));
 		if (edit) guarded = true;
 		edits.push(edit ?? { changes: [{ from, to, insert }], at: from, offset: insert.length });
 	}, true);

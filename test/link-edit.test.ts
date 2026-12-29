@@ -90,6 +90,22 @@ eq("閉じていない括弧はエスケープ", typed(`[リ‸ク${URL1}`, "]")
 eq("対になった括弧はそのまま", typed(`[リ‸ク${URL1}`, "[1]", ), `[リ[1]‸ク${URL1}`);
 eq("表示名の途中で改行すると、リンクが 2 つに分かれる", typed(`[リン‸ク${URL1}`, "\n"), `[リン${URL1}\n[‸ク${URL1}`);
 eq("表示名の末尾で改行すると、リンクの後で改行する", typed(`[リンク‸${URL1}`, "\n"), `[リンク${URL1}\n‸`);
+{
+	// Obsidian のリスト・引用での Enter は、カーソルの直前の 1 文字を置き換える編集になる
+	const enter = (text: string, marker: string, wiki = false) => {
+		const s = make(text, wiki);
+		const { head } = s.selection.main;
+		const insert = s.sliceDoc(head - 1, head) + "\n" + marker;
+		return show(s.update({ changes: { from: head - 1, to: head, insert }, selection: { anchor: head - 1 + insert.length }, userEvent: "input.type" }).state);
+	};
+	for (const m of ["- ", "1. ", "- [ ] ", "> "]) {
+		eq(`「${m}」の行で Enter（リンクの後・表示名の末尾・途中・先頭・リンクの前）`,
+			[`[リンク${URL1}‸`, `[リンク‸${URL1}`, `[リ‸ンク${URL1}`, `[‸リンク${URL1}`, `‸[リンク${URL1}`].map((t) => enter(m + t, m)),
+			[`[リンク${URL1}\n${m}‸`, `[リンク${URL1}\n${m}‸`, `[リ${URL1}\n${m}[‸ンク${URL1}`, `\n${m}‸[リンク${URL1}`, `\n${m}‸[リンク${URL1}`].map((t) => m + t)
+		);
+	}
+	eq("リストの Wiki リンクの後で Enter", enter("- [[B|別名]]‸", "- ", true), "- [[B|別名]]\n- ‸");
+}
 eq("Wiki リンクの表示名の編集", typed("[[B|別‸]]", "名", true), "[[B|別名‸]]");
 
 // ---- 削除 ----
