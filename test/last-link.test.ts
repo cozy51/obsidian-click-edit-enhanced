@@ -1,7 +1,8 @@
 import { JSDOM } from "jsdom";
+import { EditorState } from "@codemirror/state";
 import { createRecord, NoteLink, pairRendered, parseLinks, resolveRecord } from "../src/last-link-parse";
 import { DEFAULT_LAST_LINK_COLOR, highlightClasses, highlightVars, normalizeColor, normalizeStyle } from "../src/last-link-style";
-import { DEFAULT_LAST_LINK_SETTINGS, LastLinkHighlighter, LastLinkSettings, MAX_RECORDS } from "../src/last-link";
+import { DEFAULT_LAST_LINK_SETTINGS, LastLinkHighlighter, LastLinkSettings, mapRange, MAX_RECORDS } from "../src/last-link";
 import { Plugin, TFile } from "./obsidian-stub";
 
 let failed = 0;
@@ -69,6 +70,28 @@ eq("暗いテーマでは明るい色を透過", alpha("#ffffff", "--clickedit-l
 eq("明るいテーマでは暗い色を透過", alpha("#000080", "--clickedit-link-bg-light") < 0.3, true);
 eq("方式ごとのクラス", highlightClasses("background-underline"), ["clickedit-last-link", "clickedit-last-link-background", "clickedit-last-link-underline"]);
 eq("背景色＋枠線のクラス", highlightClasses(normalizeStyle("background-outline")), ["clickedit-last-link", "clickedit-last-link-background", "clickedit-last-link-outline"]);
+
+// ---- 編集中の範囲の追跡 ----
+{
+	const L = "[リンク](https://e.com)";
+	/** text の [from, to) を insert に置き換えた直後に、強調表示する文字列 */
+	const after = (text: string, from: number, to: number, insert: string) => {
+		const startState = EditorState.create({ doc: text });
+		const tr = startState.update({ changes: { from, to, insert } });
+		const at = text.indexOf(L);
+		const r = mapRange({ from: at, to: at + L.length }, { changes: tr.changes, startState, state: tr.state });
+		return r && tr.state.sliceDoc(r.from, r.to);
+	};
+	const text = `- ${L}`;
+	const end = text.length;
+	eq("リストのリンクの後で Enter を押しても、次の行を強調表示しない", after(text, end - 1, end, ")\n- "), L);
+	eq("行末の空白を除く Enter", after(`${text}  \nx`, end - 1, end + 2, ")\n- "), L);
+	eq("通常の改行", after(text, end, end, "\n"), L);
+	eq("リンクの前で Enter", after(text, 1, 2, " \n- "), L);
+	eq("リンクの途中で Enter", after(text, 4, 5, "ン\n- "), "[リン");
+	eq("前後への入力は含めず、表示名の編集には追従", [after(text, end, end, "あ"), after(text, 2, 2, "あ"), after(text, 4, 4, "あ")], [L, L, "[リあンク](https://e.com)"]);
+	eq("リンクの削除", after(text, 2, end, ""), null);
+}
 
 // ---- 記録の管理（閲覧ビュー） ----
 async function controller() {
