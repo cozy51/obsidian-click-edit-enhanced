@@ -2,7 +2,7 @@
  * ライブプレビューでリンクの記号を隠したまま、表示名を通常の文字と同じように編集するための CodeMirror の拡張。
  *
  * - リンクの検出は parseLinks で行い、Obsidian の構文情報（コード・コメント・数式など）で確認する
- * - カーソルが触れていないリンクは、Obsidian 標準の表示に任せる。触れたときに展開される記号だけを隠す
+ * - 記号は、カーソルの位置によらず隠す。文字と外部リンクのアイコンの表示は Obsidian 標準のまま
  * - 記号は見えないため、記号の一部だけが消える編集を、見た目どおりの編集に直す（guardEdit）
  * - 入力途中のリンクは、カーソルが離れるまで記号を表示したままにする（authoringField）
  *
@@ -357,9 +357,9 @@ class ConcealView {
 
 	private decorate(state: EditorState): void {
 		const { ranges } = state.selection;
+		// Obsidian は、リンクを囲む太字や隣の要素にカーソルが触れたときにもリンクを展開するため、位置によらず隠す
 		this.decorations = Decoration.set(
 			this.links
-				.filter((l) => ranges.some((r) => r.from <= l.to && r.to >= l.from))
 				.flatMap((l) => {
 					const active = ranges.some((r) => r.empty && l.text.from <= r.head && r.head <= l.text.to);
 					return [hide.range(l.from, l.text.from), (active ? activeMark : nameMark).range(l.text.from, l.text.to), hide.range(l.text.to, l.to)];
