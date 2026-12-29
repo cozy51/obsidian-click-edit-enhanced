@@ -32,11 +32,11 @@ __export(main_exports, {
   default: () => ClickEditPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian4 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 var import_view2 = require("@codemirror/view");
 
 // src/settings.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
 
 // src/i18n.ts
 var obsidian = __toESM(require("obsidian"));
@@ -70,6 +70,12 @@ var en = {
   adaptiveMenuDesc: "Reverse the order of context menu items (in notes and the left sidebar) when the menu opens above the cursor, keeping the first item closest to the cursor.",
   pinnedMenuName: "Context menu items to keep near the cursor",
   pinnedMenuDesc: "Menu items (one title per line) to move to the second position from the cursor in right-click menus, right next to the item closest to the cursor. Multiple titles are placed in the order listed. Leave empty to disable.",
+  tabSection: "Tab actions",
+  recentTabName: "Return to the most recently used tab",
+  recentTabDesc: "When you close a tab, automatically switch to the tab you were using just before it.",
+  tabHistoryName: "Tab history size",
+  tabHistoryDesc: "The maximum number of recently used tabs to remember.",
+  closeAndReturnCommand: "Close tab and return to the previous tab",
   fileSection: "File actions",
   fileSectionMobile: "Opening files with the default app is only available on desktop.",
   openFileName: "Double-click to open in default app",
@@ -118,6 +124,12 @@ var ja = {
   adaptiveMenuDesc: "\u30CE\u30FC\u30C8\u672C\u6587\u3068\u5DE6\u30B5\u30A4\u30C9\u30D0\u30FC\u306E\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u304C\u30AB\u30FC\u30BD\u30EB\u3088\u308A\u4E0A\u65B9\u5411\u306B\u8868\u793A\u3055\u308C\u308B\u5834\u5408\u3001\u9805\u76EE\u306E\u4E26\u3073\u9806\u3092\u53CD\u8EE2\u3057\u3001\u5148\u982D\u9805\u76EE\u3092\u30AB\u30FC\u30BD\u30EB\u306E\u8FD1\u304F\u306B\u914D\u7F6E\u3057\u307E\u3059\u3002",
   pinnedMenuName: "\u30AB\u30FC\u30BD\u30EB\u8FD1\u304F\u306B\u79FB\u52D5\u3059\u308B\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u9805\u76EE",
   pinnedMenuDesc: "\u53F3\u30AF\u30EA\u30C3\u30AF\u30E1\u30CB\u30E5\u30FC\u3067\u3001\u30AB\u30FC\u30BD\u30EB\u306B\u6700\u3082\u8FD1\u3044\u9805\u76EE\u306E\u3059\u3050\u96A3\uFF08\u30AB\u30FC\u30BD\u30EB\u304B\u3089 2 \u756A\u76EE\u306E\u4F4D\u7F6E\uFF09\u306B\u79FB\u52D5\u3059\u308B\u9805\u76EE\u540D\u3092 1 \u884C\u306B 1 \u3064\u305A\u3064\u5165\u529B\u3057\u307E\u3059\u3002\u8907\u6570\u5165\u529B\u3059\u308B\u3068\u4E0A\u304B\u3089\u9806\u306B 2 \u756A\u76EE\u30013 \u756A\u76EE\u2026\u306B\u4E26\u3073\u307E\u3059\u3002\u7A7A\u6B04\u306B\u3059\u308B\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002",
+  tabSection: "\u30BF\u30D6\u64CD\u4F5C",
+  recentTabName: "\u6700\u8FD1\u4F7F\u7528\u3057\u305F\u30BF\u30D6\u306B\u623B\u308B",
+  recentTabDesc: "\u30BF\u30D6\u3092\u9589\u3058\u305F\u3068\u304D\u3001\u76F4\u524D\u307E\u3067\u4F7F\u7528\u3057\u3066\u3044\u305F\u30BF\u30D6\u306B\u81EA\u52D5\u7684\u306B\u5207\u308A\u66FF\u3048\u307E\u3059\u3002",
+  tabHistoryName: "\u30BF\u30D6\u306E\u5C65\u6B74\u4FDD\u6301\u6570",
+  tabHistoryDesc: "\u6700\u8FD1\u4F7F\u7528\u3057\u305F\u30BF\u30D6\u3092\u8A18\u61B6\u3059\u308B\u6700\u5927\u6570\u3092\u6307\u5B9A\u3057\u307E\u3059\u3002",
+  closeAndReturnCommand: "\u30BF\u30D6\u3092\u9589\u3058\u3066\u76F4\u524D\u306E\u30BF\u30D6\u306B\u623B\u308B",
   fileSection: "\u30D5\u30A1\u30A4\u30EB\u64CD\u4F5C",
   fileSectionMobile: "\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3067\u30D5\u30A1\u30A4\u30EB\u3092\u958B\u304F\u6A5F\u80FD\u306F\u3001\u30C7\u30B9\u30AF\u30C8\u30C3\u30D7\u7248\u3067\u306E\u307F\u5229\u7528\u3067\u304D\u307E\u3059\u3002",
   openFileName: "\u30C0\u30D6\u30EB\u30AF\u30EA\u30C3\u30AF\u3067\u30C7\u30D5\u30A9\u30EB\u30C8\u30A2\u30D7\u30EA\u3092\u958B\u304F",
@@ -301,6 +313,132 @@ async function openWithDefaultApp(app, file) {
   if (error) throw new Error(error);
 }
 
+// src/recent-tab.ts
+var import_obsidian2 = require("obsidian");
+var TAB_HISTORY_MIN = 1;
+var TAB_HISTORY_MAX = 100;
+var TAB_HISTORY_DEFAULT = 30;
+function normalizeHistoryLimit(value) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return TAB_HISTORY_DEFAULT;
+  return Math.min(TAB_HISTORY_MAX, Math.max(TAB_HISTORY_MIN, Math.round(value)));
+}
+function tabGroupOf(leaf) {
+  const group = leaf.parent;
+  if (!group || !Array.isArray(group.children)) return null;
+  if (typeof group.currentTab !== "number" || typeof group.selectTab !== "function") return null;
+  return group;
+}
+function isShownTab(leaf) {
+  const group = tabGroupOf(leaf);
+  return !!group && group.children[group.currentTab] === leaf;
+}
+var RecentTabSwitcher = class {
+  constructor(app, getSettings) {
+    this.app = app;
+    this.getSettings = getSettings;
+    /**
+     * 使用したタブ（新しい順）。同じファイルを複数のタブで開いていても区別できるよう、タブ自体を記録する。
+     * 閉じたタブは detach の時点で取り除くため、参照が残り続けることはない。
+     */
+    this.history = [];
+    /** 専用コマンドの実行中は、設定がオフでも直前のタブに戻す */
+    this.forced = false;
+  }
+  attach(plugin) {
+    const { workspace } = this.app;
+    this.watchDetach(plugin);
+    plugin.registerEvent(workspace.on("active-leaf-change", (leaf) => this.record(leaf)));
+    workspace.onLayoutReady(() => {
+      const current = workspace.getMostRecentLeaf();
+      workspace.iterateAllLeaves((leaf) => {
+        if (leaf !== current && !this.history.includes(leaf) && isShownTab(leaf)) this.record(leaf);
+      });
+      this.record(current);
+    });
+    plugin.addCommand({
+      id: "close-tab-and-return-to-recent",
+      name: t().closeAndReturnCommand,
+      checkCallback: (checking) => {
+        const leaf = this.leafToClose();
+        if (!leaf) return false;
+        if (!checking) this.closeAndReturn(leaf);
+        return true;
+      }
+    });
+  }
+  watchDetach(plugin) {
+    const proto = import_obsidian2.WorkspaceLeaf.prototype;
+    const original = proto.detach;
+    let enabled = true;
+    const switcher = this;
+    const wrapper = function() {
+      const select = enabled ? switcher.prepare(this) : null;
+      original.call(this);
+      select == null ? void 0 : select();
+    };
+    proto.detach = wrapper;
+    plugin.register(() => {
+      enabled = false;
+      this.history = [];
+      if (proto.detach === wrapper) proto.detach = original;
+    });
+  }
+  /** 閉じる直前の状態から戻り先を決め、閉じた後に実行する処理を返す */
+  prepare(closing) {
+    try {
+      const target = this.findTarget(closing);
+      const index = this.history.indexOf(closing);
+      if (index !== -1) this.history.splice(index, 1);
+      const group = target && tabGroupOf(target);
+      if (!target || !group) return null;
+      return () => {
+        try {
+          group.selectTab(target);
+        } catch (e) {
+          console.error("ClickEdit: failed to return to the recent tab", e);
+        }
+      };
+    } catch (e) {
+      console.error("ClickEdit: failed to find the recent tab", e);
+      return null;
+    }
+  }
+  /** 同じタブグループで直前に使用していたタブ。標準の動作に任せる場合は null */
+  findTarget(closing) {
+    var _a;
+    const settings = this.getSettings();
+    if (!settings.returnToRecentTab && !this.forced) return null;
+    if (!isShownTab(closing)) return null;
+    return (_a = this.history.filter((leaf) => leaf !== closing).slice(0, settings.tabHistoryLimit).find((leaf) => leaf.parent === closing.parent)) != null ? _a : null;
+  }
+  record(leaf) {
+    if (!(leaf == null ? void 0 : leaf.parent) || this.isInSidebar(leaf)) return;
+    this.history = [leaf, ...this.history.filter((l) => l !== leaf)].slice(0, this.getSettings().tabHistoryLimit + 1);
+  }
+  isInSidebar(leaf) {
+    const root = leaf.getRoot();
+    return root === this.app.workspace.leftSplit || root === this.app.workspace.rightSplit;
+  }
+  /** 専用コマンドで閉じるタブ。サイドバーの操作中は、パネルではなくメイン領域のタブを閉じる */
+  leafToClose() {
+    const { workspace } = this.app;
+    const leaf = workspace.activeLeaf;
+    return leaf && this.isInSidebar(leaf) ? workspace.getMostRecentLeaf(workspace.rootSplit) : leaf;
+  }
+  closeAndReturn(leaf) {
+    if (!import_obsidian2.Platform.isPhone && leaf.getViewState().pinned) {
+      leaf.setPinned(false);
+      return;
+    }
+    this.forced = true;
+    try {
+      leaf.detach();
+    } finally {
+      this.forced = false;
+    }
+  }
+};
+
 // src/settings.ts
 var DEFAULT_SETTINGS = {
   doubleClickToEdit: true,
@@ -316,9 +454,11 @@ var DEFAULT_SETTINGS = {
   pinnedMenuItems: "Add to Claudian",
   openFileOnDoubleClick: true,
   openAllNonMarkdown: false,
-  openFileExtensions: defaultExtensionMap()
+  openFileExtensions: defaultExtensionMap(),
+  returnToRecentTab: true,
+  tabHistoryLimit: TAB_HISTORY_DEFAULT
 };
-var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
+var ClickEditSettingTab = class extends import_obsidian3.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -328,7 +468,7 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
     const s = t();
     const settings = this.plugin.settings;
     containerEl.empty();
-    const toggle = (name, desc, key) => new import_obsidian2.Setting(containerEl).setName(name).setDesc(desc).addToggle(
+    const toggle = (name, desc, key) => new import_obsidian3.Setting(containerEl).setName(name).setDesc(desc).addToggle(
       (tg) => tg.setValue(settings[key]).onChange(async (v) => {
         settings[key] = v;
         await this.plugin.saveSettings();
@@ -337,13 +477,13 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
     toggle(s.doubleClickName, s.doubleClickDesc, "doubleClickToEdit");
     toggle(s.tripleClickName, s.tripleClickDesc, "tripleClickForSource");
     toggle(s.escapeName, s.escapeDesc, "escapeToReading");
-    new import_obsidian2.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
+    new import_obsidian3.Setting(containerEl).setName(s.editModeName).setDesc(s.editModeDesc).addDropdown(
       (dd) => dd.addOption("live", s.editModeLive).addOption("source", s.editModeSource).setValue(settings.editMode).onChange(async (v) => {
         settings.editMode = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian2.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
+    new import_obsidian3.Setting(containerEl).setName(s.cursorName).setDesc(s.cursorDesc).addDropdown(
       (dd) => dd.addOption("line-start", s.cursorLineStart).addOption("line-end", s.cursorLineEnd).addOption("click", s.cursorClick).setValue(settings.cursorPosition).onChange(async (v) => {
         settings.cursorPosition = v;
         await this.plugin.saveSettings();
@@ -354,31 +494,39 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
     toggle(s.exitMenuName, s.exitMenuDesc, "exitMenuItem");
     toggle(s.deleteLineMenuName, s.deleteLineMenuDesc, "deleteLineMenuItem");
     toggle(s.adaptiveMenuName, s.adaptiveMenuDesc, "adaptiveMenuOrder");
-    new import_obsidian2.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
+    new import_obsidian3.Setting(containerEl).setName(s.pinnedMenuName).setDesc(s.pinnedMenuDesc).addTextArea((ta) => {
       ta.setPlaceholder("Add to Claudian").setValue(settings.pinnedMenuItems).onChange(async (v) => {
         settings.pinnedMenuItems = v;
         await this.plugin.saveSettings();
       });
       ta.inputEl.rows = 3;
     });
+    new import_obsidian3.Setting(containerEl).setName(s.tabSection).setHeading();
+    toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
+    new import_obsidian3.Setting(containerEl).setName(s.tabHistoryName).setDesc(s.tabHistoryDesc).addSlider(
+      (sl) => sl.setLimits(TAB_HISTORY_MIN, TAB_HISTORY_MAX, 1).setValue(settings.tabHistoryLimit).setDynamicTooltip().onChange(async (v) => {
+        settings.tabHistoryLimit = v;
+        await this.plugin.saveSettings();
+      })
+    );
     this.displayFileSection(containerEl);
   }
   /** 「ファイル操作」セクション */
   displayFileSection(containerEl) {
     const s = t();
     const settings = this.plugin.settings;
-    const heading = new import_obsidian2.Setting(containerEl).setName(s.fileSection).setHeading();
-    if (!import_obsidian2.Platform.isDesktopApp) {
+    const heading = new import_obsidian3.Setting(containerEl).setName(s.fileSection).setHeading();
+    if (!import_obsidian3.Platform.isDesktopApp) {
       heading.setDesc(s.fileSectionMobile);
       return;
     }
-    new import_obsidian2.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
+    new import_obsidian3.Setting(containerEl).setName(s.openFileName).setDesc(s.openFileDesc).addToggle(
       (tg) => tg.setValue(settings.openFileOnDoubleClick).onChange(async (v) => {
         settings.openFileOnDoubleClick = v;
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian2.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
+    new import_obsidian3.Setting(containerEl).setName(s.openAllName).setDesc(s.openAllDesc).addToggle(
       (tg) => tg.setValue(settings.openAllNonMarkdown).onChange(async (v) => {
         settings.openAllNonMarkdown = v;
         renderList();
@@ -390,8 +538,8 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
       const { valid, invalid } = parseExtensions(input);
       const map = settings.openFileExtensions;
       const added = valid.filter((ext) => !Object.prototype.hasOwnProperty.call(map, ext));
-      if (invalid.length) new import_obsidian2.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
-      else if (valid.length && !added.length) new import_obsidian2.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
+      if (invalid.length) new import_obsidian3.Notice(s.extInvalid.replace("{ext}", () => invalid.join(", ")));
+      else if (valid.length && !added.length) new import_obsidian3.Notice(s.extExists.replace("{ext}", () => valid.join(", ")));
       if (!added.length) return;
       for (const ext of added) map[ext] = true;
       input = "";
@@ -399,9 +547,9 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
       details.open = true;
       renderList();
       await this.plugin.saveSettings();
-      new import_obsidian2.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
+      new import_obsidian3.Notice(s.extAdded.replace("{ext}", () => added.join(", ")));
     };
-    const addSetting = new import_obsidian2.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
+    const addSetting = new import_obsidian3.Setting(containerEl).setName(s.extAddName).setDesc(s.extAddDesc).addText((text) => {
       text.setPlaceholder("dwg, txt").onChange((v) => input = v);
       text.inputEl.addEventListener("keydown", (evt) => {
         if (evt.key === "Enter" && !evt.isComposing) void add();
@@ -417,7 +565,7 @@ var ClickEditSettingTab = class extends import_obsidian2.PluginSettingTab {
       list.empty();
       for (const ext of exts) {
         const covered = settings.openAllNonMarkdown && ext !== "md";
-        const row = new import_obsidian2.Setting(list).setName(`.${ext}`);
+        const row = new import_obsidian3.Setting(list).setName(`.${ext}`);
         if (covered) row.setDesc(s.extCovered);
         row.addToggle(
           (tg) => tg.setValue(covered || map[ext]).setDisabled(covered).onChange(async (v) => {
@@ -689,7 +837,7 @@ function renderedText(root, node, offset) {
 }
 
 // src/adaptive-menu.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 
 // src/menu-order.ts
 function decideDirection(clickY, rect, tolerance = 4) {
@@ -916,7 +1064,7 @@ var AdaptiveMenuOrder = class {
   onMouseDown(evt) {
     var _a;
     const target = asElement(evt.target);
-    if (!isRightClickPress(evt, import_obsidian3.Platform.isMacOS)) {
+    if (!isRightClickPress(evt, import_obsidian4.Platform.isMacOS)) {
       this.rightClick = null;
       return;
     }
@@ -944,7 +1092,7 @@ var AdaptiveMenuOrder = class {
   }
   /** Menu.prototype のメソッドの直後に処理を差し込む。無効化時には元に戻す */
   patch(name, after) {
-    const proto = import_obsidian3.Menu.prototype;
+    const proto = import_obsidian4.Menu.prototype;
     const original = proto[name];
     if (typeof original !== "function") return;
     const self = this;
@@ -1145,7 +1293,7 @@ var INTERACTIVE_SELECTOR = [
   ".footnote-backref"
 ].join(",");
 var CODE_SELECTOR = "code, pre, .HyperMD-codeblock";
-var ClickEditPlugin = class extends import_obsidian4.Plugin {
+var ClickEditPlugin = class extends import_obsidian5.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -1165,7 +1313,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.app.workspace.iterateAllLeaves((leaf) => {
         const view = leaf.view;
-        if (view instanceof import_obsidian4.MarkdownView && view.getMode() === "preview") {
+        if (view instanceof import_obsidian5.MarkdownView && view.getMode() === "preview") {
           view.previewMode.rerender(true);
         }
       });
@@ -1180,13 +1328,14 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
       }
     ).attach(this);
     new FileOpener(this.app, () => this.settings).attach(this);
+    new RecentTabSwitcher(this.app, () => this.settings).attach(this);
     this.registerEvent(
       this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
     );
     this.registerEvent(
       this.app.workspace.on("editor-menu", (menu, editor, info) => {
         if (!this.settings.exitMenuItem && !this.settings.deleteLineMenuItem) return;
-        if (!(info instanceof import_obsidian4.MarkdownView) || info.getMode() !== "source") return;
+        if (!(info instanceof import_obsidian5.MarkdownView) || info.getMode() !== "source") return;
         this.addTopMenuItems(menu, editor, info);
       })
     );
@@ -1197,6 +1346,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
   async loadSettings() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
     this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
+    this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
   }
   async saveSettings() {
     await this.saveData(this.settings);
@@ -1255,7 +1405,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
   findPreviewView(target) {
     for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
       const view = leaf.view;
-      if (!(view instanceof import_obsidian4.MarkdownView)) continue;
+      if (!(view instanceof import_obsidian5.MarkdownView)) continue;
       if (view.getMode() !== "preview") continue;
       if (view.previewMode.containerEl.contains(target)) return view;
     }
@@ -1564,7 +1714,7 @@ var ClickEditPlugin = class extends import_obsidian4.Plugin {
   escapeToReading(target) {
     var _a, _b;
     if (!this.settings.escapeToReading) return false;
-    const view = this.app.workspace.getActiveViewOfType(import_obsidian4.MarkdownView);
+    const view = this.app.workspace.getActiveViewOfType(import_obsidian5.MarkdownView);
     if (!view || view.getMode() !== "source") return false;
     if (!target || !view.contentEl.contains(target)) return false;
     if ((_b = (_a = this.app.vault).getConfig) == null ? void 0 : _b.call(_a, "vimMode")) return false;

@@ -2,11 +2,12 @@ import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
 import type ClickEditPlugin from "./main";
 import { t } from "./i18n";
 import { defaultExtensionMap, FileOpenSettings, parseExtensions } from "./file-open";
+import { RecentTabSettings, TAB_HISTORY_DEFAULT, TAB_HISTORY_MAX, TAB_HISTORY_MIN } from "./recent-tab";
 
 export type EditMode = "live" | "source";
 export type CursorPosition = "line-start" | "line-end" | "click";
 
-export interface ClickEditSettings extends FileOpenSettings {
+export interface ClickEditSettings extends FileOpenSettings, RecentTabSettings {
 	doubleClickToEdit: boolean;
 	tripleClickForSource: boolean;
 	escapeToReading: boolean;
@@ -36,6 +37,8 @@ export const DEFAULT_SETTINGS: ClickEditSettings = {
 	openFileOnDoubleClick: true,
 	openAllNonMarkdown: false,
 	openFileExtensions: defaultExtensionMap(),
+	returnToRecentTab: true,
+	tabHistoryLimit: TAB_HISTORY_DEFAULT,
 };
 
 export class ClickEditSettingTab extends PluginSettingTab {
@@ -49,7 +52,7 @@ export class ClickEditSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		containerEl.empty();
 
-		const toggle = (name: string, desc: string, key: "doubleClickToEdit" | "tripleClickForSource" | "escapeToReading" | "ignoreCodeBlocks" | "ignoreInteractive" | "exitMenuItem" | "deleteLineMenuItem" | "adaptiveMenuOrder") =>
+		const toggle = (name: string, desc: string, key: "doubleClickToEdit" | "tripleClickForSource" | "escapeToReading" | "ignoreCodeBlocks" | "ignoreInteractive" | "exitMenuItem" | "deleteLineMenuItem" | "adaptiveMenuOrder" | "returnToRecentTab") =>
 			new Setting(containerEl)
 				.setName(name)
 				.setDesc(desc)
@@ -111,6 +114,22 @@ export class ClickEditSettingTab extends PluginSettingTab {
 					});
 				ta.inputEl.rows = 3;
 			});
+
+		new Setting(containerEl).setName(s.tabSection).setHeading();
+		toggle(s.recentTabName, s.recentTabDesc, "returnToRecentTab");
+		new Setting(containerEl)
+			.setName(s.tabHistoryName)
+			.setDesc(s.tabHistoryDesc)
+			.addSlider((sl) =>
+				sl
+					.setLimits(TAB_HISTORY_MIN, TAB_HISTORY_MAX, 1)
+					.setValue(settings.tabHistoryLimit)
+					.setDynamicTooltip()
+					.onChange(async (v) => {
+						settings.tabHistoryLimit = v;
+						await this.plugin.saveSettings();
+					})
+			);
 
 		this.displayFileSection(containerEl);
 	}

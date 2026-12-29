@@ -8,6 +8,7 @@ import { AdaptiveMenuOrder, REVERSED_CLASS, syncItemsToDom } from "./adaptive-me
 import { OWN_ITEM_CLASS, parsePinnedTitles, placeOwnItems } from "./menu-order";
 import { EscapeGuard, escapeExtension } from "./escape";
 import { FileOpener, loadExtensionMap } from "./file-open";
+import { normalizeHistoryLimit, RecentTabSwitcher } from "./recent-tab";
 
 /** ダブルクリック時点で取得しておくクリック情報 */
 interface ClickInfo {
@@ -99,6 +100,9 @@ export default class ClickEditPlugin extends Plugin {
 		// ファイルエクスプローラーのダブルクリックでデフォルトアプリを開く（デスクトップ版のみ）
 		new FileOpener(this.app, () => this.settings).attach(this);
 
+		// タブを閉じたとき、直前まで使用していたタブに戻る
+		new RecentTabSwitcher(this.app, () => this.settings).attach(this);
+
 		this.registerEvent(
 			this.app.workspace.on("window-open", (win) => this.registerDocument(win.doc))
 		);
@@ -120,6 +124,7 @@ export default class ClickEditPlugin extends Plugin {
 	async loadSettings(): Promise<void> {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
 		this.settings.openFileExtensions = loadExtensionMap(this.settings.openFileExtensions);
+		this.settings.tabHistoryLimit = normalizeHistoryLimit(this.settings.tabHistoryLimit);
 	}
 
 	async saveSettings(): Promise<void> {
