@@ -5,8 +5,8 @@
  * 明るいテーマ用と暗いテーマ用の値を CSS 変数として要素に渡し、どちらを使うかは styles.css が決める。
  */
 
-export type LastLinkStyle = "background" | "underline" | "outline" | "background-underline";
-export const LAST_LINK_STYLES: LastLinkStyle[] = ["background", "underline", "outline", "background-underline"];
+export type LastLinkStyle = "background" | "underline" | "outline" | "background-underline" | "background-outline";
+export const LAST_LINK_STYLES: LastLinkStyle[] = ["background", "underline", "outline", "background-underline", "background-outline"];
 /** 淡い黄色 */
 export const DEFAULT_LAST_LINK_COLOR = "#fff3a3";
 

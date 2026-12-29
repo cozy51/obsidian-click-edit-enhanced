@@ -121,6 +121,7 @@ var en = {
   lastLinkStyleUnderline: "Underline",
   lastLinkStyleOutline: "Border",
   lastLinkStyleBoth: "Background and underline",
+  lastLinkStyleBackgroundOutline: "Background and border",
   lastLinkClearName: "Clear the current note's record",
   lastLinkClearDesc: "Remove the highlight from the note that is currently open.",
   lastLinkClearButton: "Clear",
@@ -286,6 +287,7 @@ var ja = {
   lastLinkStyleUnderline: "\u4E0B\u7DDA",
   lastLinkStyleOutline: "\u67A0\u7DDA",
   lastLinkStyleBoth: "\u80CC\u666F\u8272\uFF0B\u4E0B\u7DDA",
+  lastLinkStyleBackgroundOutline: "\u80CC\u666F\u8272\uFF0B\u67A0\u7DDA",
   lastLinkClearName: "\u73FE\u5728\u306E\u30CE\u30FC\u30C8\u306E\u8A18\u9332\u3092\u30AF\u30EA\u30A2",
   lastLinkClearDesc: "\u73FE\u5728\u958B\u3044\u3066\u3044\u308B\u30CE\u30FC\u30C8\u306E\u5F37\u8ABF\u8868\u793A\u3092\u89E3\u9664\u3057\u307E\u3059\u3002",
   lastLinkClearButton: "\u30AF\u30EA\u30A2",
@@ -1425,7 +1427,7 @@ function pairRendered(rendered, links) {
 }
 
 // src/last-link-style.ts
-var LAST_LINK_STYLES = ["background", "underline", "outline", "background-underline"];
+var LAST_LINK_STYLES = ["background", "underline", "outline", "background-underline", "background-outline"];
 var DEFAULT_LAST_LINK_COLOR = "#fff3a3";
 var LAST_LINK_CLASS = "clickedit-last-link";
 var WHITE = [255, 255, 255];
@@ -3049,7 +3051,7 @@ var ClickEditSettingTab = class extends import_obsidian8.PluginSettingTab {
       })
     );
     new import_obsidian8.Setting(containerEl).setName(s.lastLinkStyleName).setDesc(s.lastLinkStyleDesc).addDropdown(
-      (dd) => dd.addOption("background", s.lastLinkStyleBackground).addOption("underline", s.lastLinkStyleUnderline).addOption("outline", s.lastLinkStyleOutline).addOption("background-underline", s.lastLinkStyleBoth).setValue(settings.lastLinkStyle).onChange(async (v) => {
+      (dd) => dd.addOption("background", s.lastLinkStyleBackground).addOption("underline", s.lastLinkStyleUnderline).addOption("outline", s.lastLinkStyleOutline).addOption("background-underline", s.lastLinkStyleBoth).addOption("background-outline", s.lastLinkStyleBackgroundOutline).setValue(settings.lastLinkStyle).onChange(async (v) => {
         settings.lastLinkStyle = v;
         await apply();
       })

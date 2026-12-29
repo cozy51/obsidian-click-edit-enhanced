@@ -281,6 +281,7 @@ export class ClickEditSettingTab extends PluginSettingTab {
 					.addOption("underline", s.lastLinkStyleUnderline)
 					.addOption("outline", s.lastLinkStyleOutline)
 					.addOption("background-underline", s.lastLinkStyleBoth)
+					.addOption("background-outline", s.lastLinkStyleBackgroundOutline)
 					.setValue(settings.lastLinkStyle)
 					.onChange(async (v) => {
 						settings.lastLinkStyle = v as LastLinkStyle;
