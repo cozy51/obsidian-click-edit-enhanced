@@ -22,6 +22,7 @@ import {
 } from "obsidian";
 import { Extension, StateEffect } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
+import { LINK_ICON } from "./dom";
 import {
 	createRecord,
 	LinkRecord,
@@ -657,8 +658,10 @@ class LiveEditor {
 			link = this.widgetPairs(widget, links).get(el);
 		} else {
 			const pos = this.view.posAtDOM(el);
-			link = links.find((l) => l.from <= pos && pos < l.to);
-			const opens = evt.type === "auxclick" || evt.ctrlKey || evt.metaKey;
+			// アイコンは、隠れた記号の後ろ（リンクの終わりの位置）に表示される
+			const icon = el.matches(LINK_ICON);
+			link = links.find((l) => (icon ? l.from < pos && pos <= l.to : l.from <= pos && pos < l.to));
+			const opens = icon || evt.type === "auxclick" || evt.ctrlKey || evt.metaKey;
 			if (link && !opens) {
 				// ソースモードの通常のクリックと、カーソルが入って表記が見えているリンクのクリックは、編集のための操作
 				const { from, to } = link;
