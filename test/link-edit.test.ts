@@ -1,7 +1,7 @@
 import { JSDOM } from "jsdom";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { StreamLanguage, StringStream } from "@codemirror/language";
-import { clipboardText, concealedLinks, concealExtension, linkAt } from "../src/link-edit-state";
+import { clipboardText, concealedLinks, concealExtension, linkAt, setPressedTail } from "../src/link-edit-state";
 import { formatDestination, isValidReplacement, LinkEditor, normalizeHoverDelay, DEFAULT_LINK_EDIT_SETTINGS } from "../src/link-edit";
 import { parseLinks } from "../src/last-link-parse";
 import { editorLivePreviewField } from "./obsidian-stub";
@@ -149,6 +149,21 @@ eq("ソースモードでは標準の動作", show(del(make(`[リンク${URL1}�
 	const text = `a [bc${URL1} d`;
 	eq("隠れた記号の途中にはカーソルを置かない", [2, 3, 5, 6, 10, 22, 23].map((p) => at(text, p)), [2, 3, 5, 23, 23, 23, 23]);
 	eq("選択範囲の端は動かさない", make(text).update({ selection: { anchor: 0, head: 10 } }).state.selection.main.head, 10);
+}
+
+{
+	const s = make(`- [リンク${URL1}`);
+	const [end, after] = [s.doc.toString().indexOf("]"), s.doc.length];
+	const select = (anchor: number, head = anchor, userEvent = "select.pointer") => {
+		const { main } = s.update({ selection: { anchor, head }, userEvent }).state.selection;
+		return [main.anchor, main.head];
+	};
+	eq("表示名の末尾のクリックは、表示名の中のまま", select(end), [end, end]);
+	setPressedTail({ from: end, to: after });
+	eq("リンクの右の空白のクリックは、リンクの後に置く", select(end), [after, after]);
+	eq("リンクの右から左へのドラッグは、リンクの後から選択する", select(end, 0), [after, 0]);
+	eq("ほかの位置とキー操作には影響しない", [select(4), select(end, end, "select")], [[4, 4], [end, end]]);
+	setPressedTail(null);
 }
 
 // ---- リンクの新規入力 ----

@@ -2245,6 +2245,29 @@ function guardTransaction(tr) {
     scrollIntoView: true
   };
 }
+var pressedTail = null;
+function setPressedTail(tail) {
+  pressedTail = tail;
+}
+var pressHandler = import_view2.EditorView.domEventHandlers({
+  mousedown(evt, view) {
+    setPressedTail(null);
+    if (evt.button !== 0) return false;
+    const pos = view.posAtCoords({ x: evt.clientX, y: evt.clientY });
+    const link = pos === null ? void 0 : concealedLinks(view.state, view.state.doc.lineAt(pos)).find((l) => l.text.to === pos);
+    const end = link && view.coordsAtPos(link.text.to, -1);
+    if (link && end && evt.clientX > end.right) setPressedTail({ from: link.text.to, to: link.to });
+    return false;
+  }
+});
+function movePastTail(tr) {
+  const tail = pressedTail;
+  if (!tail || !tr.selection || tr.docChanged || !tr.isUserEvent("select.pointer")) return null;
+  const { ranges, mainIndex } = tr.newSelection;
+  if (!ranges.some((r) => r.anchor === tail.from)) return null;
+  const moved = ranges.map((r) => r.anchor !== tail.from ? r : r.empty ? import_state2.EditorSelection.cursor(tail.to, -1) : import_state2.EditorSelection.range(tail.to, r.head));
+  return { selection: import_state2.EditorSelection.create(moved, mainIndex), sequential: true };
+}
 function snapCursor(tr) {
   if (!tr.selection && !tr.docChanged) return null;
   const hidden = (l, pos) => !!l.text && (l.from < pos && pos < l.text.from || l.text.to < pos && pos < l.to);
@@ -2263,9 +2286,10 @@ function snapCursor(tr) {
   return moved ? { selection: import_state2.EditorSelection.create(ranges, tr.newSelection.mainIndex), sequential: true } : null;
 }
 var editFilter = import_state2.EditorState.transactionFilter.of((tr) => {
+  var _a;
   const guarded = guardTransaction(tr);
   if (guarded) return guarded;
-  const snapped = snapCursor(tr);
+  const snapped = (_a = movePastTail(tr)) != null ? _a : snapCursor(tr);
   return snapped ? [tr, snapped] : tr;
 });
 function clipboardText(text, state) {
@@ -2343,6 +2367,7 @@ function concealExtension(wiki) {
     wikiFacet.of(wiki),
     authoringField,
     editFilter,
+    import_state2.Prec.highest(pressHandler),
     import_state2.Prec.highest(plugin),
     // 古い Obsidian にはないため、存在する場合だけ使う
     (_b = (_a = import_view2.EditorView.clipboardOutputFilter) == null ? void 0 : _a.of(clipboardText)) != null ? _b : []

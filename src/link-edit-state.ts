@@ -261,6 +261,39 @@ function guardTransaction(tr: Transaction): TransactionSpec | null {
 	};
 }
 
+/** リンクの文字より右を押している間の、隠れた記号の範囲。マウスは 1 つのため、エディタごとには分けない */
+let pressedTail: Span | null = null;
+
+export function setPressedTail(tail: Span | null): void {
+	pressedTail = tail;
+}
+
+/**
+ * Obsidian 1.16 では、リンクの右の空白やアイコンを押した位置が「表示名の末尾」と計算されることがある。
+ * 記号を隠していると行末へ移れなくなるため、文字より右を押したかを調べておき、カーソルをリンクの後に置く。
+ */
+const pressHandler = EditorView.domEventHandlers({
+	mousedown(evt, view) {
+		setPressedTail(null);
+		if (evt.button !== 0) return false;
+		const pos = view.posAtCoords({ x: evt.clientX, y: evt.clientY });
+		const link = pos === null ? undefined : concealedLinks(view.state, view.state.doc.lineAt(pos)).find((l) => l.text.to === pos);
+		const end = link && view.coordsAtPos(link.text.to, -1);
+		if (link && end && evt.clientX > end.right) setPressedTail({ from: link.text.to, to: link.to });
+		return false;
+	},
+});
+
+/** 上で調べた範囲をもとに、マウスで置いたカーソル（範囲選択では始点）をリンクの後へ移す */
+function movePastTail(tr: Transaction): TransactionSpec | null {
+	const tail = pressedTail;
+	if (!tail || !tr.selection || tr.docChanged || !tr.isUserEvent("select.pointer")) return null;
+	const { ranges, mainIndex } = tr.newSelection;
+	if (!ranges.some((r) => r.anchor === tail.from)) return null;
+	const moved = ranges.map((r) => (r.anchor !== tail.from ? r : r.empty ? EditorSelection.cursor(tail.to, -1) : EditorSelection.range(tail.to, r.head)));
+	return { selection: EditorSelection.create(moved, mainIndex), sequential: true };
+}
+
 /** 隠れている記号の途中に置かれたカーソルを、リンクの外側へ移す */
 function snapCursor(tr: Transaction): TransactionSpec | null {
 	if (!tr.selection && !tr.docChanged) return null;
@@ -285,7 +318,7 @@ function snapCursor(tr: Transaction): TransactionSpec | null {
 const editFilter = EditorState.transactionFilter.of((tr) => {
 	const guarded = guardTransaction(tr);
 	if (guarded) return guarded;
-	const snapped = snapCursor(tr);
+	const snapped = movePastTail(tr) ?? snapCursor(tr);
 	return snapped ? [tr, snapped] : tr;
 });
 
@@ -384,6 +417,7 @@ export function concealExtension(wiki: boolean): Extension {
 		wikiFacet.of(wiki),
 		authoringField,
 		editFilter,
+		Prec.highest(pressHandler),
 		Prec.highest(plugin),
 		// 古い Obsidian にはないため、存在する場合だけ使う
 		EditorView.clipboardOutputFilter?.of(clipboardText) ?? [],
