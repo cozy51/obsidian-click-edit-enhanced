@@ -114,6 +114,20 @@ async function controller() {
 	eq("クリックした箇所だけを強調", [click(1), click(0), click(2), click(3)], [[1], [0], [2], [3]]);
 	eq("中クリックも記録", click(0, { button: 1 }, "auxclick"), [0]);
 	eq("右クリックは記録しない", click(1, { button: 2 }, "auxclick"), [0]);
+	{
+		// 編集直後で、まだ古いリンク（1 番目）を追っているエディタの代わり
+		const parsed = last.parse("A.md", text);
+		let tracking = true;
+		const sync = () => tracking && last.follow("A.md", parsed.text, parsed.links, parsed.links[0]);
+		const editor = { path: "A.md", sync, stopTracking: () => (sync(), (tracking = false)), requestRefresh: () => undefined };
+		last.editors.set(doc.body, editor as never);
+		click(1);
+		sync();
+		last.refresh();
+		eq("編集直後に別のリンクをクリックしても、新しい記録を残す", shown(), [1]);
+		last.editors.delete(doc.body);
+		click(0);
+	}
 	settings.lastLinkAttachment = false;
 	eq("対象外の種類は記録しない", click(2), [0]);
 	settings.lastLinkInternal = false;

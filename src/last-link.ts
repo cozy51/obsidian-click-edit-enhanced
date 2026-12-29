@@ -143,6 +143,7 @@ export class LastLinkHighlighter {
 
 	/** 保存データから記録を読み込む。merge の場合は、同じノートについて新しい方を残す */
 	load(data: unknown, merge = false): void {
+		this.replaceTracking();
 		if (!merge) this.records.clear();
 		if (data && typeof data === "object" && this.getSettings().lastLinkPersist) {
 			for (const [path, rec] of Object.entries(data)) {
@@ -208,9 +209,18 @@ export class LastLinkHighlighter {
 
 	private remember(path: string, text: string, links: NoteLink[], link: NoteLink): void {
 		if (!this.isTarget(path, link)) return;
+		this.replaceTracking(path);
 		this.records.set(path, createRecord(text, links, link, Date.now()));
 		this.refresh(path);
 		if (this.getSettings().lastLinkPersist) this.requestSave();
+	}
+
+	/**
+	 * 記録を別のリンクに置き換える前に呼ぶ。編集直後のエディタは古いリンクの範囲を追っているため、
+	 * そのままにすると、後から行う反映で新しい記録が上書きされてしまう。
+	 */
+	private replaceTracking(path?: string): void {
+		for (const editor of this.editors.values()) if (path === undefined || editor.path === path) editor.stopTracking();
 	}
 
 	/** 編集で位置や表記が変わったリンクの記録を更新する */
@@ -613,6 +623,12 @@ class LiveEditor {
 		const { text, links } = this.owner.parse(path, this.view.state.doc.toString());
 		const link = links.find((l) => l.from < range.to && l.to > range.from);
 		if (link) this.owner.follow(path, text, links, link);
+	}
+
+	/** ここまでの編集を記録に反映し、追跡をやめる。次の表示の更新で、新しい記録をもとに追跡し直す */
+	stopTracking(): void {
+		this.sync();
+		this.range = null;
 	}
 
 	// ---- クリック ----
