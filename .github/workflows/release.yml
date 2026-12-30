@@ -1,12 +1,14 @@
 name: リリース
 
 # バージョンタグ（例: 1.10.2）を push すると、ビルドして GitHub Releases に公開する。
+# Actions 画面の「Run workflow」で実行した場合は、main の manifest.json のバージョンでタグも作成する。
 # v 付きのタグも起動対象にし、下の確認でエラーにして付け間違いに気付けるようにしている。
 on:
   push:
     tags:
       - "[0-9]*"
       - "v[0-9]*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,13 +26,24 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: タグと manifest.json のバージョンの一致を確認
+      - name: タグと manifest.json のバージョンを確認
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="$(jq -r .version manifest.json)"
-          if [ "$GITHUB_REF_NAME" != "$version" ]; then
-            echo "::error::タグ ($GITHUB_REF_NAME) と manifest.json のバージョン ($version) が一致しません。タグに v は付けません"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            if [ "$GITHUB_REF_NAME" != "$version" ]; then
+              echo "::error::タグ ($GITHUB_REF_NAME) と manifest.json のバージョン ($version) が一致しません。タグに v は付けません"
+              exit 1
+            fi
+          elif [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "::error::手動実行では main ブランチを選んでください"
+            exit 1
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" --silent 2>/dev/null; then
+            echo "::error::タグ $version はすでにあります。manifest.json などのバージョンを上げてから実行してください"
             exit 1
           fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - run: npm ci
 
@@ -44,8 +57,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # CHANGELOG.md の該当バージョンの項目をリリースノートにする
-          awk -v heading="## $GITHUB_REF_NAME" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" \
+          awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$VERSION" \
             release/main.js release/manifest.json release/styles.css \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
