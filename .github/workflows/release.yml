@@ -1,0 +1,51 @@
+name: リリース
+
+# バージョンタグ（例: 1.10.2）を push すると、ビルドして GitHub Releases に公開する。
+# v 付きのタグも起動対象にし、下の確認でエラーにして付け間違いに気付けるようにしている。
+on:
+  push:
+    tags:
+      - "[0-9]*"
+      - "v[0-9]*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: タグと manifest.json のバージョンの一致を確認
+        run: |
+          version="$(jq -r .version manifest.json)"
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::タグ ($GITHUB_REF_NAME) と manifest.json のバージョン ($version) が一致しません。タグに v は付けません"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: ビルドと添付ファイルの準備
+        run: npm run release
+
+      - name: リリースを作成
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # CHANGELOG.md の該当バージョンの項目をリリースノートにする
+          awk -v heading="## $GITHUB_REF_NAME" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" \
+            release/main.js release/manifest.json release/styles.css \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

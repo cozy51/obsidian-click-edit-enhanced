@@ -374,6 +374,21 @@ npm test
 
 `npm run release` を実行すると、ビルドとバージョンの整合性の確認を行い、GitHub Releases に添付する 3 つのファイルを `release/` に出力します。
 
+### リリース手順
+
+バージョンタグを push すると、GitHub Actions（`.github/workflows/release.yml`）がテストとビルドを行い、`main.js`・`manifest.json`・`styles.css` を添付したリリースを公開します。
+
+1. `manifest.json`・`package.json`・`package-lock.json` のバージョンを上げ、`versions.json` と `CHANGELOG.md` に新しいバージョンを追加します
+2. `npm run build` で `main.js` を更新し、変更を `main` に反映します
+3. `main` の最新のコミットに、`manifest.json` の `version` と同じ名前のタグを付けて push します（先頭に `v` は付けません）
+
+```bash
+git tag 1.10.2
+git push origin 1.10.2
+```
+
+タグと `manifest.json` のバージョンが一致しない場合や、テスト・ビルドに失敗した場合は、リリースは作成されません。
+
 ## インストール
 
 ### 手動
@@ -381,8 +396,26 @@ npm test
 2. Vault の `.obsidian/plugins/clickedit-enhanced/` フォルダに 3 つのファイルを置きます
 3. Obsidian を再起動するか、コミュニティプラグインの一覧を再読み込みして有効化します
 
-### BRAT
-「Add Beta plugin」に `cozy51/obsidian-click-edit-enhanced` を指定します。
+### BRAT（自動更新に対応）
+
+[BRAT](https://github.com/TfTHacker/obsidian42-brat) を使うと、GitHub Releases から直接インストール・更新できます。
+画面の表記は BRAT のバージョンによって異なる場合があります。
+
+#### インストール方法
+
+1. Obsidian の「設定 → コミュニティプラグイン → 閲覧」で「BRAT」を検索し、インストールして有効化します
+2. 「設定 → BRAT」を開き、「Add beta plugin」をクリックします
+3. リポジトリに `cozy51/obsidian-click-edit-enhanced` を入力します
+4. バージョンの選択欄がある場合は「Latest version」（最新版）を選びます。特定のバージョンを選ぶと、そのバージョンに固定され、自動更新されません
+5. 「Add plugin」をクリックします
+6. 「設定 → コミュニティプラグイン」で「ClickEdit Enhanced」が有効になっていることを確認します
+
+手動でインストール済みの場合も、同じ手順で BRAT の管理に切り替えられます。プラグイン ID は同じで、設定（`data.json`）はそのまま引き継がれます。事前にアンインストールすると設定も削除されるため、アンインストールせずに追加してください。
+
+#### 更新方法
+
+- **自動**: 「設定 → BRAT」の「Auto-update plugins at startup」をオンにすると、Obsidian の起動時に新しいバージョンを確認して更新します
+- **手動**: コマンドパレットで「BRAT: Plugins: Check for updates to all beta plugins and UPDATE」を実行します
 
 ## クレジット
 
