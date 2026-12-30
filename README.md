@@ -387,6 +387,8 @@ git tag 1.10.2
 git push origin 1.10.2
 ```
 
+手順 3 の代わりに、GitHub の画面からもリリースできます。「Actions → リリース → Run workflow」で `main` を選んで実行すると、`manifest.json` のバージョンでタグとリリースが作成されます。
+
 タグと `manifest.json` のバージョンが一致しない場合や、テスト・ビルドに失敗した場合は、リリースは作成されません。
 
 ## インストール
